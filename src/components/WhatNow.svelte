@@ -3,6 +3,7 @@
   import { STEPS, type DirectionId } from '../lib/directions';
   import { levels, markDone, pick, postpone, type Pick } from '../lib/engine';
   import { app, save, t, dirName } from '../lib/store.svelte';
+  import { taskCandidates } from '../lib/tasks';
 
   let {
     chosen = $bindable(null),
@@ -17,7 +18,7 @@
   let note = $state('');
 
   function refresh() {
-    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined });
+    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined }, taskCandidates(app.tasks));
     active = current?.suggestion.dir ?? null;
   }
 
@@ -47,6 +48,11 @@
 
   function start() {
     note = '';
+    // Een stapje van een taak doe je op het taakscherm, met timer.
+    if (current?.suggestion.taskId) {
+      location.hash = `#taak-${current.suggestion.taskId}`;
+      return;
+    }
     mode = 'busy';
   }
 
@@ -65,13 +71,14 @@
   }
 
   let lv = $derived(levels(app.engine, now));
+  const title = (c: Pick['suggestion']) => c.title ?? t(`sug.${c.id}.title`);
   let why = $derived.by(() => {
     if (!current) return '';
     const r = current.reason;
     const dir = dirName(r.dir);
-    const own = t(`sug.${current.suggestion.id}.why`);
+    const own = current.suggestion.taskId ? '' : t(`sug.${current.suggestion.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
-    return `${rule} ${own}`;
+    return `${rule} ${own}`.trim();
   });
 </script>
 
@@ -82,9 +89,9 @@
     {@const s = current.suggestion}
     {#if mode === 'suggest'}
       <p class="head" style="color: var(--{s.dir}-ink)">
-        {t('now.title')} · {dirName(s.dir)} · {t('now.min', { n: s.minutes })}
+        {t('now.title')} · {s.taskTitle ? t('now.task', { title: s.taskTitle }) : dirName(s.dir)} · {t('now.min', { n: s.minutes })}
       </p>
-      <p class="title">{t(`sug.${s.id}.title`)}</p>
+      <p class="title">{title(s)}</p>
       <p class="why">{why}</p>
       <button class="big" style="background: var(--{s.dir}); color: var(--on-accent)" onclick={start}>
         {t('now.start')}
@@ -96,7 +103,7 @@
       {#if note}<p class="note">{note}</p>{/if}
     {:else if mode === 'busy'}
       <p class="head" style="color: var(--{s.dir}-ink)">{t('now.busy')} · {t('now.min', { n: s.minutes })}</p>
-      <p class="title">{t(`sug.${s.id}.title`)}</p>
+      <p class="title">{title(s)}</p>
       <p class="why">{t('now.busyText')}</p>
       <button class="big" style="background: var(--{s.dir}); color: var(--on-accent)" onclick={ready}>
         {t('now.ready')}

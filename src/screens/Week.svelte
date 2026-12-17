@@ -88,7 +88,7 @@
           {#each d.items as it, i (i)}
             <div class="item" style="--c: var(--{it.dir})">
               <span class="dot" aria-hidden="true"></span>
-              <span class="txt"><b>{time(it.at)}</b> {it.sid ? t(`sug.${it.sid}.title`) : dirName(it.dir)}</span>
+              <span class="txt"><b>{time(it.at)}</b> {it.title ?? (it.sid ? t(`sug.${it.sid}.title`) : dirName(it.dir))}</span>
               <span class="tag">{t('week.done')}</span>
             </div>
           {:else}

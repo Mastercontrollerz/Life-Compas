@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { app, addInbox, removeInbox, t } from '../lib/store.svelte';
+  import { app, addInbox, inboxToTask, removeInbox, t } from '../lib/store.svelte';
+  import { doneCount, isFinished } from '../lib/tasks';
   import Sheet from './Sheet.svelte';
 
   let text = $state('');
@@ -14,14 +15,23 @@
     note = t('inbox.added');
     setTimeout(() => (note = ''), 2500);
   }
+
+  function makeTask(id: string) {
+    const task = inboxToTask(id);
+    if (!task) return;
+    open = false;
+    location.hash = `#taak-${task.id}`;
+  }
+
+  let openTasks = $derived(app.tasks.filter((x) => !isFinished(x)));
 </script>
 
 <form class="bar" onsubmit={submit}>
   <label for="inbox-in" class="sr-only">{t('inbox.label')}</label>
   <input id="inbox-in" bind:value={text} placeholder={t('inbox.placeholder')} enterkeyhint="done" autocomplete="off" />
-  <button type="button" class="count" aria-label={t('inbox.count', { n: app.inbox.length })} onclick={() => (open = true)}>
+  <button type="button" class="count" aria-label={t('inbox.count', { n: app.inbox.length + openTasks.length })} onclick={() => (open = true)}>
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l1 3h6l1-3h5M5 5h14l2 8v6H3v-6z" /></svg>
-    {app.inbox.length}
+    {app.inbox.length + openTasks.length}
   </button>
 </form>
 <p class="note" aria-live="polite">{note}</p>
@@ -33,8 +43,22 @@
     <ul>
       {#each app.inbox as item (item.id)}
         <li>
-          <span>{item.text}</span>
-          <button class="pill" onclick={() => removeInbox(item.id)}>{t('inbox.remove')}</button>
+          <span class="txt">{item.text}</span>
+          <button class="pill" aria-label={t('task.make.label', { text: item.text })} onclick={() => makeTask(item.id)}>{t('task.make')}</button>
+          <button class="pill" aria-label="{t('inbox.remove')}: {item.text}" onclick={() => removeInbox(item.id)}>×</button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if openTasks.length}
+    <h3>{t('task.list')}</h3>
+    <ul>
+      {#each openTasks as task (task.id)}
+        <li>
+          <a class="txt" href="#taak-{task.id}" onclick={() => (open = false)} style="--c: var(--{task.dir})">
+            <span class="dot" aria-hidden="true"></span>{task.title}
+          </a>
+          <span class="prog">{t('task.progress', { d: doneCount(task), n: task.steps.length })}</span>
         </li>
       {/each}
     </ul>
@@ -85,14 +109,41 @@
   }
   li {
     display: flex;
-    gap: 12px;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
     padding: 10px 0;
     border-bottom: 1px solid var(--line);
   }
-  li span {
+  .txt {
+    flex: 1;
     overflow-wrap: anywhere;
+  }
+  a.txt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--c);
+    flex: none;
+  }
+  .prog {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  h3 {
+    margin: 18px 0 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
   }
   .empty {
     color: var(--muted);

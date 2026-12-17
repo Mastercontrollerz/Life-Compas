@@ -4,6 +4,7 @@
   import Today from './screens/Today.svelte';
   import Me from './screens/Me.svelte';
   import Week from './screens/Week.svelte';
+  import TaskView from './screens/TaskView.svelte';
   import type { Tab } from './lib/nav';
   import { app } from './lib/store.svelte';
 
@@ -11,14 +12,20 @@
     const h = location.hash.slice(1);
     return h === 'week' || h === 'jij' ? h : 'vandaag';
   };
+  const taskFromHash = () => (location.hash.startsWith('#taak-') ? location.hash.slice(6) : null);
 
   let tab = $state<Tab>(fromHash());
+  let taskId = $state<string | null>(taskFromHash());
   let modules = $state(false);
   // Klok die elke minuut tikt, voor begroeting en weekstand.
   let now = $state(Date.now());
 
   $effect(() => {
-    const onHash = () => (tab = fromHash());
+    const onHash = () => {
+      tab = fromHash();
+      taskId = taskFromHash();
+      scrollTo(0, 0);
+    };
     addEventListener('hashchange', onHash);
     const id = setInterval(() => (now = Date.now()), 60_000);
     return () => {
@@ -48,7 +55,9 @@
 </script>
 
 <main>
-  {#if tab === 'vandaag'}
+  {#if taskId}
+    {#key taskId}<TaskView id={taskId} />{/key}
+  {:else if tab === 'vandaag'}
     <Today {now} />
   {:else if tab === 'week'}
     <Week {now} />

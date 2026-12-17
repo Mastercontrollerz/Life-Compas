@@ -1,6 +1,7 @@
 // Alle gegevens blijven op dit toestel (localStorage). Later komt hier sync bij.
-import { DEFAULT_TARGETS, addDays, prune, weekStart, type DoneItem, type EngineState } from './engine';
+import { DEFAULT_TARGETS, addDays, markDone, postpone, prune, weekStart, type DoneItem, type EngineState } from './engine';
 import { SUGGESTIONS } from './suggestions';
+import { addStep, completeStep, createTask, newId, remember, splitStep, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
 import type { DirectionId } from './directions';
 
@@ -16,6 +17,8 @@ interface Saved {
   v: 1;
   engine: EngineState;
   inbox: InboxItem[];
+  tasks: Task[];
+  own: OwnRecipes;
   settings: { theme: Theme; lang: Lang };
 }
 
@@ -28,6 +31,8 @@ function fresh(): Saved {
     v: 1,
     engine: { done: [], postponed: {}, targets: { ...DEFAULT_TARGETS } },
     inbox: [],
+    tasks: [],
+    own: {},
     settings: { theme: 'auto', lang }
   };
 }
@@ -46,6 +51,8 @@ function load(): Saved {
         targets: { ...DEFAULT_TARGETS, ...(s.engine?.targets ?? {}) }
       },
       inbox: Array.isArray(s.inbox) ? s.inbox : [],
+      tasks: Array.isArray(s.tasks) ? s.tasks : [],
+      own: s.own ?? {},
       settings: { ...base.settings, ...(s.settings ?? {}) }
     };
   } catch {
@@ -114,6 +121,17 @@ export function fillDemo(now = Date.now()) {
     done.push({ dir: 'zelfzorg', sid: 'wandelen', at: d.getTime() });
   }
   app.engine = { ...app.engine, done, postponed: {} };
+  // Een voorbeeldtaak en wat dingen in de inbox.
+  const nl = app.settings.lang === 'nl';
+  const attic = nl ? 'Zolder opruimen' : 'Tidy the attic';
+  if (!app.tasks.some((x) => x.title === attic)) {
+    const task = createTask(attic, app.settings.lang, app.own, now);
+    task.steps[0].doneAt = now - 24 * 60 * 60 * 1000;
+    app.tasks.unshift(task);
+  }
+  for (const text of nl ? ['Tandarts bellen', 'Belastingformulier invullen'] : ['Call the dentist', 'Fill in the tax form']) {
+    if (!app.inbox.some((x) => x.text === text)) app.inbox.push({ id: newId(), text, at: now });
+  }
   save();
 }
 
@@ -122,6 +140,63 @@ export function resetAll() {
   const f = fresh();
   app.engine = f.engine;
   app.inbox = f.inbox;
+  app.tasks = f.tasks;
+  app.own = f.own;
   app.settings = keep;
   save();
 }
+
+// ---- Taken ----
+
+export function findTask(id: string) {
+  return app.tasks.find((x) => x.id === id) ?? null;
+}
+
+export function newTask(title: string): Task | null {
+  if (!title.trim()) return null;
+  const task = createTask(title, app.settings.lang, app.own, Date.now());
+  app.tasks.unshift(task);
+  save();
+  return task;
+}
+
+/** Een inbox-ding wordt een taak (en verdwijnt uit de inbox). */
+export function inboxToTask(id: string): Task | null {
+  const item = app.inbox.find((x) => x.id === id);
+  if (!item) return null;
+  const task = newTask(item.text);
+  if (task) removeInbox(id);
+  return task;
+}
+
+export function updateTask(id: string, change: (t: Task) => Task) {
+  app.tasks = app.tasks.map((x) => (x.id === id ? change(x) : x));
+  const t = findTask(id);
+  if (t) app.own = remember(app.own, t);
+  save();
+}
+
+export function finishStep(taskId: string, stepId: string) {
+  const task = findTask(taskId);
+  const step = task?.steps.find((x) => x.id === stepId);
+  if (!task || !step) return;
+  const now = Date.now();
+  updateTask(taskId, (t) => completeStep(t, stepId, now));
+  // Een gedaan stapje telt als trede in de richting van de taak.
+  app.engine = markDone(app.engine, { id: `task:${taskId}:${stepId}`, dir: task.dir, minutes: step.minutes, title: step.title }, now);
+  save();
+}
+
+export function postponeTask(taskId: string) {
+  const task = findTask(taskId);
+  if (!task) return;
+  app.engine = postpone(app.engine, { id: `task:${taskId}`, dir: task.dir, minutes: 0 }, Date.now());
+  save();
+}
+
+export function deleteTask(id: string) {
+  app.tasks = app.tasks.filter((x) => x.id !== id);
+  save();
+}
+
+export { addStep, splitStep };

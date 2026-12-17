@@ -1,13 +1,32 @@
 // Regelgebaseerde kern van Kompas. Geen AI: alleen vaste, uitlegbare regels.
 import { DIRECTIONS, STEPS, type DirectionId } from './directions';
-import { SUGGESTIONS, type Daypart, type Suggestion } from './suggestions';
+import { SUGGESTIONS, type Daypart } from './suggestions';
 
 export interface DoneItem {
   dir: DirectionId;
   /** Id van de suggestie, als het via "Wat nu?" ging. */
   sid?: string;
+  /** Eigen titel (bij een stapje van een taak). */
+  title?: string;
   at: number;
 }
+
+/** Iets dat "Wat nu?" kan voorstellen: een vaste suggestie of een stapje van een taak. */
+export interface Candidate {
+  id: string;
+  dir: DirectionId;
+  minutes: number;
+  when?: Daypart[];
+  /** Sleutel voor uitstellen (een hele taak tegelijk). Standaard het id. */
+  key?: string;
+  /** Eigen titel; zonder titel komt de tekst uit i18n. */
+  title?: string;
+  taskId?: string;
+  taskTitle?: string;
+}
+
+/** Eigen taken krijgen een klein voordeel: je hebt ze zelf belangrijk gevonden. */
+export const TASK_BONUS = 0.15;
 
 export interface EngineState {
   done: DoneItem[];
@@ -75,7 +94,7 @@ export type Reason =
   | { kind: 'full'; dir: DirectionId };
 
 export interface Pick {
-  suggestion: Suggestion;
+  suggestion: Candidate;
   reason: Reason;
 }
 
@@ -92,18 +111,19 @@ export interface PickOptions {
  * 2. De richting met de minste treden wint, gewogen (zelfzorg telt het zwaarst).
  * 3. "Iets anders" schuift door; als alles getoond is, begint de rij opnieuw.
  */
-export function pick(state: EngineState, now: number, opts: PickOptions = {}): Pick | null {
+export function pick(state: EngineState, now: number, opts: PickOptions = {}, extra: Candidate[] = []): Pick | null {
   const lv = levels(state, now);
   const part = daypart(now);
   const today = dayStart(now);
   const doneToday = new Set(state.done.filter((x) => x.at >= today && x.sid).map((x) => x.sid));
   const skip = new Set(opts.skip ?? []);
 
-  const base = SUGGESTIONS.filter(
+  const all: Candidate[] = [...extra, ...SUGGESTIONS];
+  const base = all.filter(
     (s) =>
       (!opts.dir || s.dir === opts.dir) &&
       (!s.when || s.when.includes(part)) &&
-      !((state.postponed[s.id] ?? 0) > now)
+      !((state.postponed[s.key ?? s.id] ?? 0) > now)
   );
 
   // Steeds iets ruimer zoeken, zodat er bijna altijd iets is.
@@ -116,8 +136,8 @@ export function pick(state: EngineState, now: number, opts: PickOptions = {}): P
   if (!pool) return null;
 
   const weight = (id: DirectionId) => DIRECTIONS.find((d) => d.id === id)!.weight;
-  const score = (s: Suggestion) => weight(s.dir) * (1 - lv[s.dir] / STEPS);
-  const order = (s: Suggestion) => SUGGESTIONS.indexOf(s);
+  const score = (s: Candidate) => weight(s.dir) * (1 - lv[s.dir] / STEPS) + (s.taskId ? TASK_BONUS : 0);
+  const order = (s: Candidate) => all.indexOf(s);
   const sorted = [...pool].sort((a, b) => score(b) - score(a) || order(a) - order(b));
   const suggestion = sorted[0];
 
@@ -131,12 +151,14 @@ export function pick(state: EngineState, now: number, opts: PickOptions = {}): P
   return { suggestion, reason };
 }
 
-export function markDone(state: EngineState, s: Suggestion, now: number): EngineState {
-  return { ...state, done: [...state.done, { dir: s.dir, sid: s.id, at: now }] };
+export function markDone(state: EngineState, s: Candidate, now: number): EngineState {
+  const item: DoneItem = { dir: s.dir, sid: s.id, at: now };
+  if (s.title) item.title = s.title;
+  return { ...state, done: [...state.done, item] };
 }
 
-export function postpone(state: EngineState, s: Suggestion, now: number): EngineState {
-  return { ...state, postponed: { ...state.postponed, [s.id]: now + POSTPONE_MS } };
+export function postpone(state: EngineState, s: Candidate, now: number): EngineState {
+  return { ...state, postponed: { ...state.postponed, [s.key ?? s.id]: now + POSTPONE_MS } };
 }
 
 /** Oude gegevens opruimen: alleen de laatste 8 weken bewaren. */
