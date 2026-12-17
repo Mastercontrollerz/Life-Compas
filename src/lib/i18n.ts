@@ -15,6 +15,7 @@ const nl: Dict = {
   'greet.avond': 'Goedenavond',
 
   'rest': 'Rustknop',
+  'rest.short': 'Rust',
   'compass.label': 'Kompas met treden deze week: {list}',
   'compass.of': '{n} van 5',
 
@@ -165,6 +166,7 @@ const en: Dict = {
   'greet.avond': 'Good evening',
 
   'rest': 'Calm button',
+  'rest.short': 'Calm',
   'compass.label': 'Compass with steps this week: {list}',
   'compass.of': '{n} of 5',
 

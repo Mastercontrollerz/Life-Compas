@@ -21,7 +21,8 @@
     <h1>{t(`greet.${daypart(now)}`)}</h1>
   </div>
   <button class="round" aria-label={t('rest')} onclick={() => (rest = true)}>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" /></svg>
+    {t('rest.short')}
   </button>
 </header>
 
@@ -51,8 +52,11 @@
     font-weight: 800;
   }
   .round {
-    width: 44px;
     height: 44px;
+    padding: 0 16px 0 14px;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
     border-radius: 22px;
     border: 0;
     background: var(--chip);
