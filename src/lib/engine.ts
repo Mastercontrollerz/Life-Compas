@@ -41,6 +41,13 @@ export function dayStart(now: number): number {
   return d.getTime();
 }
 
+/** Dag verschuiven in lokale tijd (houdt rekening met zomertijd). */
+export function addDays(ts: number, days: number): number {
+  const d = new Date(ts);
+  d.setDate(d.getDate() + days);
+  return d.getTime();
+}
+
 export function daypart(now: number): Daypart {
   const h = new Date(now).getHours();
   if (h < 12) return 'ochtend';
@@ -48,12 +55,13 @@ export function daypart(now: number): Daypart {
   return 'avond';
 }
 
-/** Treden (0 tot en met 5) per richting voor deze week. */
+/** Treden (0 tot en met 5) per richting voor de week waarin `now` valt. */
 export function levels(state: EngineState, now: number): Record<DirectionId, number> {
   const from = weekStart(now);
+  const to = addDays(from, 7);
   const out = {} as Record<DirectionId, number>;
   for (const d of DIRECTIONS) {
-    const count = state.done.filter((x) => x.dir === d.id && x.at >= from).length;
+    const count = state.done.filter((x) => x.dir === d.id && x.at >= from && x.at < to).length;
     const target = Math.max(1, state.targets[d.id] ?? STEPS);
     out[d.id] = Math.min(STEPS, Math.floor((count * STEPS) / target));
   }
@@ -136,4 +144,38 @@ export function prune(state: EngineState, now: number): EngineState {
   const keepFrom = weekStart(now) - 7 * 7 * 24 * 60 * 60 * 1000;
   const postponed = Object.fromEntries(Object.entries(state.postponed).filter(([, t]) => t > now));
   return { ...state, done: state.done.filter((x) => x.at >= keepFrom), postponed };
+}
+
+/** De zeven dagen (maandag tot en met zondag) met wat er die dag gedaan is. */
+export function weekDays(state: EngineState, ws: number): { start: number; items: DoneItem[] }[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const start = addDays(ws, i);
+    const end = addDays(ws, i + 1);
+    const items = state.done.filter((x) => x.at >= start && x.at < end).sort((a, b) => a.at - b.at);
+    return { start, items };
+  });
+}
+
+/** Korte samenvatting van de balans: wat heeft ruimte, wat loopt goed. */
+export function balance(lv: Record<DirectionId, number>): { room: DirectionId[]; good: DirectionId[] } {
+  const ids = DIRECTIONS.map((d) => d.id);
+  return { room: ids.filter((id) => lv[id] <= 2), good: ids.filter((id) => lv[id] >= 4) };
+}
+
+/**
+ * Op welke weekdag (0 = maandag) lukt een richting het vaakst?
+ * Alleen als er genoeg gegevens zijn (minstens 3 keer), één dag duidelijk wint
+ * en dat in minstens twee weken zo was.
+ */
+export function bestWeekday(state: EngineState, dir: DirectionId): number | null {
+  const counts = Array(7).fill(0) as number[];
+  const items = state.done.filter((x) => x.dir === dir);
+  if (items.length < 3) return null;
+  for (const x of items) counts[(new Date(x.at).getDay() + 6) % 7]++;
+  const max = Math.max(...counts);
+  if (counts.filter((c) => c === max).length > 1 || max < 2) return null;
+  const best = counts.indexOf(max);
+  // Pas een patroon als het in minstens twee verschillende weken gebeurde.
+  const weeks = new Set(items.filter((x) => (new Date(x.at).getDay() + 6) % 7 === best).map((x) => weekStart(x.at)));
+  return weeks.size >= 2 ? best : null;
 }

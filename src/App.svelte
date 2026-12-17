@@ -3,9 +3,9 @@
   import Modules from './components/Modules.svelte';
   import Today from './screens/Today.svelte';
   import Me from './screens/Me.svelte';
-  import Placeholder from './screens/Placeholder.svelte';
+  import Week from './screens/Week.svelte';
   import type { Tab } from './lib/nav';
-  import { app, t } from './lib/store.svelte';
+  import { app } from './lib/store.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -51,7 +51,7 @@
   {#if tab === 'vandaag'}
     <Today {now} />
   {:else if tab === 'week'}
-    <Placeholder title={t('week.title')} />
+    <Week {now} />
   {:else}
     <Me onlook={applyLook} />
   {/if}

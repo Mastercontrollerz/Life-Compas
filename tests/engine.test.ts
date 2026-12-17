@@ -115,3 +115,37 @@ describe('prune', () => {
     expect(s.postponed).toEqual({ b: NOW + 10 });
   });
 });
+
+import { balance, bestWeekday, weekDays, addDays } from '../src/lib/engine';
+
+describe('week', () => {
+  it('geeft zeven dagen met wat er gedaan is', () => {
+    const ws = weekStart(NOW);
+    const s = { ...empty(), done: [{ dir: 'werk' as const, at: NOW }, { dir: 'zelfzorg' as const, at: addDays(ws, 1) + 3600_000 }] };
+    const days = weekDays(s, ws);
+    expect(days).toHaveLength(7);
+    expect(days[1].items).toHaveLength(1);
+    expect(days[3].items[0].dir).toBe('werk');
+  });
+
+  it('telt een andere week los van deze', () => {
+    const lastWeek = addDays(NOW, -7);
+    const s = { ...empty(), done: [{ dir: 'werk' as const, at: NOW }, { dir: 'werk' as const, at: lastWeek }] };
+    expect(levels(s, lastWeek).werk).toBe(1);
+  });
+
+  it('vat de balans samen', () => {
+    expect(balance({ zelfzorg: 1, geliefde: 3, werk: 4, vrienden: 2 })).toEqual({ room: ['zelfzorg', 'vrienden'], good: ['werk'] });
+  });
+
+  it('vindt de beste dag pas met genoeg gegevens', () => {
+    const tue = (w: number) => new Date(2026, 11, 15 - 7 * w, 10).getTime();
+    const s1 = { ...empty(), done: [{ dir: 'zelfzorg' as const, at: tue(0) }, { dir: 'zelfzorg' as const, at: tue(1) }] };
+    expect(bestWeekday(s1, 'zelfzorg')).toBeNull();
+    const s2 = { ...s1, done: [...s1.done, { dir: 'zelfzorg' as const, at: NOW }] };
+    expect(bestWeekday(s2, 'zelfzorg')).toBe(1);
+    const thu = (h: number) => new Date(2026, 11, 17, h).getTime();
+    const s3 = { ...empty(), done: [8, 9, 10].map((h) => ({ dir: 'werk' as const, at: thu(h) })) };
+    expect(bestWeekday(s3, 'werk')).toBeNull();
+  });
+});
