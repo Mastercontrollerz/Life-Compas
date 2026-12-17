@@ -23,7 +23,14 @@ export interface Candidate {
   title?: string;
   taskId?: string;
   taskTitle?: string;
+  /** Herinnering voor medicatie op dit tijdstip. */
+  medTime?: string;
+  /** Extra voorrang (bijvoorbeeld als je te weinig slaapt). */
+  boost?: number;
 }
+
+/** Herinneringen (zoals medicatie) gaan voor: die hangen aan een tijd. */
+export const REMINDER_BONUS = 10;
 
 /** Eigen taken krijgen een klein voordeel: je hebt ze zelf belangrijk gevonden. */
 export const TASK_BONUS = 0.15;
@@ -153,7 +160,8 @@ export function pick(state: EngineState, now: number, opts: PickOptions = {}, ex
   // Bij een zware dag of weinig energie telt zelfzorg extra zwaar.
   const care = opts.rough ? 2 : opts.energy === 'laag' ? 1.5 : 1;
   const weight = (id: DirectionId) => DIRECTIONS.find((d) => d.id === id)!.weight * (id === 'zelfzorg' ? care : 1);
-  const score = (s: Candidate) => weight(s.dir) * (1 - lv[s.dir] / STEPS) + (s.taskId ? TASK_BONUS : 0);
+  const score = (s: Candidate) =>
+    weight(s.dir) * (1 - lv[s.dir] / STEPS) + (s.taskId ? TASK_BONUS : 0) + (s.medTime ? REMINDER_BONUS : 0) + (s.boost ?? 0);
   const order = (s: Candidate) => all.indexOf(s);
   const sorted = [...pool].sort((a, b) => score(b) - score(a) || order(a) - order(b));
   const suggestion = sorted[0];

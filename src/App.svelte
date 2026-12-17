@@ -10,6 +10,9 @@
   import type { Tab } from './lib/nav';
   import { app, tickRepeats } from './lib/store.svelte';
   import Tasks from './screens/Tasks.svelte';
+  import Sleep from './screens/modules/Sleep.svelte';
+  import Meds from './screens/modules/Meds.svelte';
+  import Journal from './screens/modules/Journal.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -21,6 +24,7 @@
   let taskId = $state<string | null>(taskFromHash());
   let checkin = $state(location.hash === '#checkin');
   let tasksView = $state(location.hash === '#taken');
+  let page = $state(location.hash.slice(1));
   let modules = $state(false);
   // Klok die elke minuut tikt, voor begroeting en weekstand.
   let now = $state(Date.now());
@@ -37,6 +41,7 @@
       taskId = taskFromHash();
       checkin = location.hash === '#checkin';
       tasksView = location.hash === '#taken';
+      page = location.hash.slice(1);
       scrollTo(0, 0);
     };
     addEventListener('hashchange', onHash);
@@ -72,7 +77,13 @@
 </script>
 
 <main>
-  {#if tasksView}
+  {#if page === 'slaap'}
+    <Sleep />
+  {:else if page === 'medicatie'}
+    <Meds />
+  {:else if page === 'dagboek'}
+    <Journal />
+  {:else if tasksView}
     <Tasks />
   {:else if checkin}
     <CheckIn {now} />

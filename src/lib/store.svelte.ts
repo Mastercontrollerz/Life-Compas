@@ -1,6 +1,9 @@
 // Alle gegevens blijven op dit toestel (localStorage). Later komt hier sync bij.
 import { DEFAULT_TARGETS, addDays, dayKey, markDone, postpone, prune, weekStart, type DoneItem, type Energy, type EngineState, type WorkHours } from './engine';
 import { SUGGESTIONS } from './suggestions';
+import { upsert, type SleepEntry } from './modules/sleep';
+import { toggleDose, type Med, type MedLog } from './modules/meds';
+import type { Entry } from './modules/journal';
 import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
 import type { DirectionId } from './directions';
@@ -42,6 +45,10 @@ interface Saved {
   inbox: InboxItem[];
   tasks: Task[];
   own: OwnRecipes;
+  sleep: SleepEntry[];
+  meds: Med[];
+  medLog: MedLog;
+  journal: Entry[];
   settings: {
     theme: Theme;
     lang: Lang;
@@ -68,6 +75,10 @@ function fresh(): Saved {
     inbox: [],
     tasks: [],
     own: {},
+    sleep: [],
+    meds: [],
+    medLog: {},
+    journal: [],
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -92,6 +103,10 @@ function load(): Saved {
       inbox: Array.isArray(s.inbox) ? s.inbox : [],
       tasks: Array.isArray(s.tasks) ? s.tasks : [],
       own: s.own ?? {},
+      sleep: Array.isArray(s.sleep) ? s.sleep : [],
+      meds: Array.isArray(s.meds) ? s.meds : [],
+      medLog: s.medLog ?? {},
+      journal: Array.isArray(s.journal) ? s.journal : [],
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -180,8 +195,41 @@ export function fillDemo(now = Date.now()) {
   for (const text of nl ? ['Tandarts bellen', 'Belastingformulier invullen'] : ['Call the dentist', 'Fill in the tax form']) {
     if (!app.inbox.some((x) => x.text === text)) app.inbox.push({ id: newId(), text, at: now });
   }
+  // Slaap: de laatste 7 nachten, met een paar korte nachten.
+  const nights: [string, string, number][] = [
+    ['23:00', '07:00', 4], ['23:30', '07:00', 3], ['00:45', '06:45', 2], ['22:45', '07:00', 4],
+    ['01:00', '06:30', 2], ['23:15', '07:15', 4], ['00:30', '06:45', 2]
+  ];
+  nights.forEach(([bed, wake, quality], i) => {
+    app.sleep = upsert(app.sleep, { date: dayKey(addDays(dayStartOf(now), i - 6)), bed, wake, quality });
+  });
+  // Medicatie: twee voorbeelden; vanochtend al één ingenomen.
+  if (!app.meds.length) {
+    const vit = { id: newId(), name: nl ? 'Vitamine D' : 'Vitamin D', times: ['08:00'] };
+    const med = { id: newId(), name: nl ? 'Concentratiepil' : 'Focus pill', times: ['08:00', '13:00'], note: nl ? 'Met eten innemen' : 'Take with food' };
+    app.meds = [vit, med];
+    const k = dayKey(now);
+    if (new Date(now).getHours() >= 9) app.medLog = { ...app.medLog, [k]: [`${vit.id}@08:00`, `${med.id}@08:00`] };
+  }
+  // Dagboek: een paar korte stukjes.
+  if (!app.journal.length) {
+    const texts = nl
+      ? ['Goed gewandeld met de hond. Hoofd was daarna rustiger.', 'Lastige dag op het werk, maar de afwas toch gedaan.', 'Zolder: eerste doos gesorteerd!']
+      : ['Nice walk with the dog. My head felt calmer afterwards.', 'Hard day at work, but still did the dishes.', 'Attic: first box sorted!'];
+    app.journal = texts.map((text, i) => {
+      const d = new Date(addDays(dayStartOf(now), -i - 1));
+      d.setHours(21, 15, 0, 0);
+      return { id: newId(), at: d.getTime(), text, mood: [4, 2, 5][i] };
+    });
+  }
   save();
 }
+
+const dayStartOf = (t: number) => {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
 
 export function resetAll() {
   const keep = app.settings;
@@ -193,6 +241,10 @@ export function resetAll() {
   app.inbox = f.inbox;
   app.tasks = f.tasks;
   app.own = f.own;
+  app.sleep = f.sleep;
+  app.meds = f.meds;
+  app.medLog = f.medLog;
+  app.journal = f.journal;
   app.settings = keep;
   save();
 }
@@ -293,5 +345,42 @@ export function saveCheckin(key: string, c: Checkin) {
 
 export function setProfile(p: Partial<Profile>) {
   app.profile = { ...app.profile, ...p };
+  save();
+}
+
+// ---- Modules ----
+
+export function saveSleep(e: SleepEntry) {
+  app.sleep = upsert(app.sleep, e);
+  save();
+}
+
+export function addMed(name: string, times: string[], note?: string) {
+  if (!name.trim() || !times.length) return;
+  app.meds = [...app.meds, { id: newId(), name: name.trim(), times: [...times].sort(), ...(note?.trim() ? { note: note.trim() } : {}) }];
+  save();
+}
+
+export function removeMed(id: string) {
+  app.meds = app.meds.filter((x) => x.id !== id);
+  save();
+}
+
+export function takeDose(medId: string, time: string, key = today()) {
+  app.medLog = toggleDose(app.medLog, key, medId, time);
+  // Oude dagen opruimen: 60 dagen bewaren.
+  const keys = Object.keys(app.medLog).sort();
+  if (keys.length > 60) for (const k of keys.slice(0, keys.length - 60)) delete app.medLog[k];
+  save();
+}
+
+export function addEntry(text: string, mood?: number) {
+  if (!text.trim()) return;
+  app.journal = [{ id: newId(), at: Date.now(), text: text.trim(), ...(mood ? { mood } : {}) }, ...app.journal];
+  save();
+}
+
+export function removeEntry(id: string) {
+  app.journal = app.journal.filter((x) => x.id !== id);
   save();
 }

@@ -1,0 +1,18 @@
+/* Gedeelde stijl voor modulepagina's. */
+.mod h1 { margin: 0; font-size: 26px; font-weight: 800; }
+.mod .intro { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+.mod .card { margin-top: 14px; background: var(--card); box-shadow: var(--card-shadow); border-radius: 24px; padding: 18px 20px; }
+.mod h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800; }
+.mod .muted { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.mod .field { display: block; font-size: 14px; font-weight: 700; color: var(--muted); }
+.mod .field input, .mod textarea, .mod .in {
+  display: block; width: 100%; height: 48px; margin-top: 4px; padding: 0 14px;
+  border: 1px solid var(--field-line); border-radius: 14px; background: var(--field); font-size: 16px; color: var(--ink);
+}
+.mod textarea { height: auto; padding: 12px 14px; font: inherit; font-size: 16px; resize: vertical; }
+.mod .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.mod .pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.mod .pills button { height: 44px; border: 0; border-radius: 14px; background: var(--chip); font-size: 13px; font-weight: 600; padding: 0 2px; }
+.mod .pills [aria-checked='true'] { background: var(--ink); color: var(--bg); font-weight: 800; }
+.mod .save { margin-top: 14px; background: var(--zelfzorg); color: var(--on-accent); }
+.mod .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; margin: -10px 0 4px -6px; font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }

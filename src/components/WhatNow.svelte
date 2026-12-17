@@ -1,7 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { STEPS, type DirectionId } from '../lib/directions';
-  import { atWork, dayKey, levels, markDone, pick, postpone, type Pick } from '../lib/engine';
+  import { atWork, dayKey, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
+  import { medCandidates } from '../lib/modules/meds';
+  import { shortOnSleep } from '../lib/modules/sleep';
+  import { takeDose } from '../lib/store.svelte';
   import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
@@ -24,9 +27,20 @@
   let rough = $derived(!!app.rough[key]);
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
 
+  /** Extra kandidaten: medicatie op tijd, stapjes van taken en een slaaptip. */
+  function extras(): Candidate[] {
+    const nowTs = Date.now();
+    const k = dayKey(nowTs);
+    const list = [...medCandidates(app.meds, app.medLog, k, nowTs), ...taskCandidates(app.tasks, k)];
+    if (shortOnSleep(app.sleep, nowTs)) {
+      list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
+    }
+    return list;
+  }
+
   function refresh() {
     const day = untrack(() => ({ energy: app.energy[dayKey(Date.now())], rough: !!app.rough[dayKey(Date.now())] || workAnyway }));
-    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, taskCandidates(app.tasks, dayKey(Date.now())));
+    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, untrack(extras));
     active = current?.suggestion.dir ?? null;
   }
 
@@ -59,6 +73,15 @@
 
   function start() {
     note = '';
+    // Medicatie: met één tik afvinken.
+    const med = current?.suggestion;
+    if (med?.medTime) {
+      const medId = med.id.slice(4).split('@')[0];
+      takeDose(medId, med.medTime);
+      note = t('med.done');
+      refresh();
+      return;
+    }
     // Een stapje van een taak doe je op het taakscherm, met timer.
     if (current?.suggestion.taskId) {
       location.hash = `#taak-${current.suggestion.taskId}`;
@@ -91,7 +114,10 @@
     if (!current) return '';
     const r = current.reason;
     const dir = dirName(r.dir);
-    const own = current.suggestion.taskId ? '' : t(`sug.${current.suggestion.id}.why`);
+    const c = current.suggestion;
+    if (c.medTime) return t('med.now.why');
+    if (c.id === 'slaap-tip') return t('sleep.tip.why');
+    const own = c.taskId ? '' : t(`sug.${c.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
     return `${rule} ${own}`.trim();
   });
@@ -114,12 +140,12 @@
     {@const s = current.suggestion}
     {#if mode === 'suggest'}
       <p class="head" style="color: var(--{s.dir}-ink)">
-        {t('now.title')} · {s.taskTitle ? t('now.task', { title: s.taskTitle }) : dirName(s.dir)} · {t('now.min', { n: s.minutes })}
+        {t('now.title')} · {s.medTime ? t('med.now', { time: s.medTime }) : s.taskTitle ? t('now.task', { title: s.taskTitle }) : dirName(s.dir)}{#if !s.medTime}{' · '}{t('now.min', { n: s.minutes })}{/if}
       </p>
       <p class="title">{title(s)}</p>
       <p class="why">{why}</p>
       <button class="big" style="background: var(--{s.dir}); color: var(--on-accent)" onclick={start}>
-        {t('now.start')}
+        {s.medTime ? t('med.take') : t('now.start')}
       </button>
       <div class="row">
         <button class="pill" onclick={other}>{t('now.other')}</button>

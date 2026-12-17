@@ -1,6 +1,6 @@
 {
   "name": "kompas",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Kompas: een rustige app die je helpt kiezen wat je nu doet, in balans over vier richtingen.",
   "scripts": {
     "dev": "vite",
