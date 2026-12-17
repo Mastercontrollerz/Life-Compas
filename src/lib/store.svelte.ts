@@ -1,7 +1,7 @@
 // Alle gegevens blijven op dit toestel (localStorage). Later komt hier sync bij.
 import { DEFAULT_TARGETS, addDays, dayKey, markDone, postpone, prune, weekStart, type DoneItem, type Energy, type EngineState, type WorkHours } from './engine';
 import { SUGGESTIONS } from './suggestions';
-import { addStep, completeStep, createTask, newId, remember, splitStep, type OwnRecipes, type Task } from './tasks';
+import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
 import type { DirectionId } from './directions';
 
@@ -173,6 +173,10 @@ export function fillDemo(now = Date.now()) {
     task.steps[0].doneAt = now - 24 * 60 * 60 * 1000;
     app.tasks.unshift(task);
   }
+  const dishes = nl ? 'Afwas doen' : 'Do the dishes';
+  if (!app.tasks.some((x) => x.title === dishes)) {
+    app.tasks.push({ ...createTask(dishes, app.settings.lang, app.own, now), repeat: 'dag' });
+  }
   for (const text of nl ? ['Tandarts bellen', 'Belastingformulier invullen'] : ['Call the dentist', 'Fill in the tax form']) {
     if (!app.inbox.some((x) => x.text === text)) app.inbox.push({ id: newId(), text, at: now });
   }
@@ -247,6 +251,24 @@ export function deleteTask(id: string) {
 }
 
 export { addStep, splitStep };
+
+/** Kies een taak voor vandaag. Geeft false als er al drie gekozen zijn. */
+export function toggleTodayTask(id: string): boolean {
+  const next = toggleToday(app.tasks, id, today());
+  if (!next) return false;
+  app.tasks = next;
+  save();
+  return true;
+}
+
+/** Herhalende taken die weer aan de beurt zijn, terugzetten. */
+export function tickRepeats(now = Date.now()) {
+  const next = refreshRepeats(app.tasks, now);
+  if (next !== app.tasks) {
+    app.tasks = next;
+    save();
+  }
+}
 
 // ---- Dag: energie, slechte dag, check-in ----
 

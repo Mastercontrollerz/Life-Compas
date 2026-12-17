@@ -77,3 +77,46 @@ describe('taken in Wat nu?', () => {
     expect(taskCandidates([t])).toHaveLength(0);
   });
 });
+
+import { MAX_TODAY, nextRound, pickedToday, refreshRepeats, toggleToday, type Task } from '../src/lib/tasks';
+
+describe('herhalende taken', () => {
+  it('komen de volgende dag of week terug', () => {
+    let t: Task = { ...createTask('Post', 'nl', {}, NOW), repeat: 'dag' };
+    for (const s of t.steps) t = completeStep(t, s.id, NOW);
+    expect(isFinished(t)).toBe(true);
+    expect(nextRound(t)).toBe(new Date(2026, 11, 18).getTime());
+    expect(refreshRepeats([t], NOW + 3600_000)[0]).toBe(t);
+    const back = refreshRepeats([t], new Date(2026, 11, 18, 7).getTime())[0];
+    expect(isFinished(back)).toBe(false);
+    expect(doneCount(back)).toBe(0);
+    const w = { ...t, repeat: 'week' as const };
+    expect(nextRound(w)).toBe(new Date(2026, 11, 24).getTime());
+  });
+  it('gewone taken komen niet terug', () => {
+    let t = createTask('Post', 'nl', {}, NOW);
+    for (const s of t.steps) t = completeStep(t, s.id, NOW);
+    expect(refreshRepeats([t], NOW + 30 * 86400_000)[0]).toBe(t);
+  });
+});
+
+describe('max 3 vandaag', () => {
+  const key = '2026-12-17';
+  const list = () => ['Post', 'Zolder opruimen', 'Tandarts bellen', 'Mail beantwoorden'].map((x) => createTask(x, 'nl', {}, NOW));
+  it('laat hooguit drie taken kiezen', () => {
+    let ts = list();
+    for (let i = 0; i < MAX_TODAY; i++) ts = toggleToday(ts, ts[i].id, key)!;
+    expect(pickedToday(ts, key)).toHaveLength(3);
+    expect(toggleToday(ts, ts[3].id, key)).toBeNull();
+    ts = toggleToday(ts, ts[0].id, key)!;
+    expect(pickedToday(ts, key)).toHaveLength(2);
+  });
+  it('Wat nu? kiest dan alleen uit de gekozen taken', () => {
+    let ts = list();
+    ts = toggleToday(ts, ts[2].id, key)!;
+    const c = taskCandidates(ts, key);
+    expect(c).toHaveLength(1);
+    expect(c[0].taskId).toBe(ts[2].id);
+    expect(taskCandidates(ts, '2026-12-18')).toHaveLength(4);
+  });
+});

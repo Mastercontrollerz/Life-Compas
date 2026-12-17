@@ -1,6 +1,6 @@
 <script lang="ts">
   import { DIRECTIONS, type DirectionId } from '../lib/directions';
-  import { currentStep, doneCount, isFinished, recipeName } from '../lib/tasks';
+  import { currentStep, doneCount, isFinished, recipeName, type Repeat } from '../lib/tasks';
   import {
     addStep,
     app,
@@ -15,6 +15,15 @@
   } from '../lib/store.svelte';
 
   let { id }: { id: string } = $props();
+  // Terug naar waar je vandaan kwam: het takenoverzicht of Vandaag.
+  const backHref = (() => {
+    try {
+      return sessionStorage.getItem('kompas.from') === 'taken' ? '#taken' : '#vandaag';
+    } catch {
+      return '#vandaag';
+    }
+  })();
+  const repeats: (Repeat | undefined)[] = [undefined, 'dag', 'week'];
 
   let task = $derived(findTask(id));
   let cur = $derived(task ? currentStep(task) : null);
@@ -96,16 +105,16 @@
       return;
     }
     deleteTask(id);
-    location.hash = '#vandaag';
+    location.hash = backHref;
   }
   function removeStep(stepId: string) {
     if (task) updateTask(task.id, (x) => ({ ...x, steps: x.steps.filter((s) => s.id !== stepId) }));
   }
 </script>
 
-<a class="back" href="#vandaag">
+<a class="back" href={backHref}>
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
-  {t('task.back')}
+  {backHref === '#taken' ? t('tasks.title') : t('task.back')}
 </a>
 
 {#if !task}
@@ -193,6 +202,13 @@
     {:else}
       <button class="dashed" onclick={() => (adding = true)}>{t('task.add')}</button>
     {/if}
+
+    <h2 id="rep-h">{t('repeat.title')}</h2>
+    <div class="dirs" role="radiogroup" aria-labelledby="rep-h">
+      {#each repeats as r (r ?? 'none')}
+        <button role="radio" aria-checked={task.repeat === r} style="--d: var(--ink)" onclick={() => updateTask(task.id, (x) => ({ ...x, repeat: r }))}>{t(`repeat.${r ?? 'none'}`)}</button>
+      {/each}
+    </div>
 
     <h2>{t('task.dir')}</h2>
     <div class="dirs">
@@ -435,7 +451,8 @@
     font-size: 14px;
     font-weight: 700;
   }
-  .dirs [aria-pressed='true'] {
+  .dirs [aria-pressed='true'],
+  .dirs [aria-checked='true'] {
     background: var(--d);
     color: var(--on-accent);
   }

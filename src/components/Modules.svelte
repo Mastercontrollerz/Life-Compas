@@ -8,8 +8,10 @@
   const groups = [
     { id: 'lichaam', items: ['slaap', 'eten', 'medicatie', 'bewegen'] },
     { id: 'thuis', items: ['huishouden', 'geld', 'waar-ligt-het'] },
-    { id: 'hoofd', items: ['dagboek', 'hyperfocus', 'pauze'] }
+    { id: 'hoofd', items: ['taken', 'dagboek', 'hyperfocus', 'pauze'] }
   ];
+  // Modules die al werken, met hun scherm.
+  const ready: Record<string, string> = { taken: '#taken' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>
@@ -17,10 +19,17 @@
     <h3>{t(`modules.${g.id}`)}</h3>
     <div class="tiles">
       {#each g.items as m (m)}
-        <div class="tile" aria-disabled="true">
-          <span>{t(`mod.${m}`)}</span>
-          <small>{t('mod.soon')}</small>
-        </div>
+        {#if ready[m]}
+          <a class="tile on" href={ready[m]} onclick={() => (open = false)}>
+            <span>{t(`mod.${m}`)}</span>
+            <small>{t('mod.open')}</small>
+          </a>
+        {:else}
+          <div class="tile" aria-disabled="true">
+            <span>{t(`mod.${m}`)}</span>
+            <small>{t('mod.soon')}</small>
+          </div>
+        {/if}
       {/each}
     </div>
   {/each}
@@ -48,6 +57,12 @@
     justify-content: space-between;
     font-weight: 800;
     font-size: 15px;
+  }
+  .tile.on {
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--card);
+    border: 1.5px solid var(--zelfzorg);
   }
   small {
     font-weight: 600;
