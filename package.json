@@ -1,0 +1,37 @@
+{
+  "name": "kompas",
+  "version": "0.1.0",
+  "description": "Kompas: een rustige app die je helpt kiezen wat je nu doet, in balans over vier richtingen.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mastercontrollerz/Life-Compas.git"
+  },
+  "author": "Mastercontrollerz",
+  "license": "SEE LICENSE IN LICENSE",
+  "bugs": {
+    "url": "https://github.com/Mastercontrollerz/Life-Compas/issues"
+  },
+  "homepage": "https://github.com/Mastercontrollerz/Life-Compas#readme",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/nunito": "^5.3.1"
+  },
+  "private": true,
+  "type": "module"
+}

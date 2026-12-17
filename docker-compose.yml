@@ -1,0 +1,8 @@
+services:
+  kompas:
+    build: .
+    image: kompas:latest
+    container_name: kompas
+    ports:
+      - "8080:80"
+    restart: unless-stopped
