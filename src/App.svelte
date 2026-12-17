@@ -13,6 +13,10 @@
   import Sleep from './screens/modules/Sleep.svelte';
   import Meds from './screens/modules/Meds.svelte';
   import Journal from './screens/modules/Journal.svelte';
+  import Thoughts from './screens/modules/Thoughts.svelte';
+  import Wins from './screens/modules/Wins.svelte';
+  import Boosts from './screens/modules/Boosts.svelte';
+  import Leave from './screens/modules/Leave.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -83,6 +87,14 @@
     <Meds />
   {:else if page === 'dagboek'}
     <Journal />
+  {:else if page === 'wachtrij'}
+    <Thoughts />
+  {:else if page === 'overwinningen'}
+    <Wins {now} />
+  {:else if page === 'oppeppers'}
+    <Boosts />
+  {:else if page === 'vertrek'}
+    <Leave {now} />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}

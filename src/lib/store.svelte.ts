@@ -4,6 +4,7 @@ import { SUGGESTIONS } from './suggestions';
 import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
+import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note } from './modules/small';
 import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
 import type { DirectionId } from './directions';
@@ -49,6 +50,14 @@ interface Saved {
   meds: Med[];
   medLog: MedLog;
   journal: Entry[];
+  /** Gedachten-wachtrij: even geparkeerd, later bekijken. */
+  thoughts: Note[];
+  /** Eigen kleine overwinningen (naast wat je afvinkte). */
+  wins: Note[];
+  /** Oppepperlijst; null = de standaardlijst. */
+  boosts: string[] | null;
+  /** Vertrekchecklist: eigen lijst (null = standaard) en wanneer iets afgevinkt is. */
+  leave: { items: string[] | null; checked: Record<string, number> };
   settings: {
     theme: Theme;
     lang: Lang;
@@ -79,6 +88,10 @@ function fresh(): Saved {
     meds: [],
     medLog: {},
     journal: [],
+    thoughts: [],
+    wins: [],
+    boosts: null,
+    leave: { items: null, checked: {} },
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -107,6 +120,10 @@ function load(): Saved {
       meds: Array.isArray(s.meds) ? s.meds : [],
       medLog: s.medLog ?? {},
       journal: Array.isArray(s.journal) ? s.journal : [],
+      thoughts: Array.isArray(s.thoughts) ? s.thoughts : [],
+      wins: Array.isArray(s.wins) ? s.wins : [],
+      boosts: Array.isArray(s.boosts) ? s.boosts : null,
+      leave: { items: Array.isArray(s.leave?.items) ? s.leave!.items : null, checked: s.leave?.checked ?? {} },
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -222,6 +239,12 @@ export function fillDemo(now = Date.now()) {
       return { id: newId(), at: d.getTime(), text, mood: [4, 2, 5][i] };
     });
   }
+  if (!app.thoughts.length) {
+    app.thoughts = (nl ? ['Cadeau voor mama opzoeken', 'Fietsband oppompen'] : ['Look up a present for mum', 'Pump up the bike tyre']).map((text, i) => ({ id: newId(), text, at: now - (i + 1) * 3_600_000 }));
+  }
+  if (!app.wins.some((x) => x.at >= dayStartOf(now))) {
+    app.wins = [{ id: newId(), text: nl ? 'Op tijd opgestaan' : 'Got up on time', at: Math.max(dayStartOf(now), now - 6 * 3_600_000) }, ...app.wins];
+  }
   save();
 }
 
@@ -245,6 +268,10 @@ export function resetAll() {
   app.meds = f.meds;
   app.medLog = f.medLog;
   app.journal = f.journal;
+  app.thoughts = f.thoughts;
+  app.wins = f.wins;
+  app.boosts = f.boosts;
+  app.leave = f.leave;
   app.settings = keep;
   save();
 }
@@ -382,5 +409,71 @@ export function addEntry(text: string, mood?: number) {
 
 export function removeEntry(id: string) {
   app.journal = app.journal.filter((x) => x.id !== id);
+  save();
+}
+
+// ---- Gedachten-wachtrij, overwinningen, oppeppers, vertrek ----
+
+const note = (text: string): Note => ({ id: newId(), text: text.trim(), at: Date.now() });
+
+export function addThought(text: string) {
+  if (!text.trim()) return;
+  app.thoughts = [note(text), ...app.thoughts];
+  save();
+}
+
+export function removeThought(id: string) {
+  app.thoughts = app.thoughts.filter((x) => x.id !== id);
+  save();
+}
+
+/** Een geparkeerde gedachte wordt een taak. */
+export function thoughtToTask(id: string): Task | null {
+  const item = app.thoughts.find((x) => x.id === id);
+  if (!item) return null;
+  const task = newTask(item.text);
+  if (task) removeThought(id);
+  return task;
+}
+
+export function addWin(text: string) {
+  if (!text.trim()) return;
+  app.wins = [note(text), ...app.wins];
+  save();
+}
+
+export function removeWin(id: string) {
+  app.wins = app.wins.filter((x) => x.id !== id);
+  save();
+}
+
+export function boostList(): string[] {
+  return app.boosts ?? DEFAULT_BOOSTS[app.settings.lang];
+}
+
+export function setBoosts(list: string[]) {
+  app.boosts = list.map((x) => x.trim()).filter(Boolean);
+  save();
+}
+
+export function leaveList(): string[] {
+  return app.leave.items ?? DEFAULT_LEAVE[app.settings.lang];
+}
+
+export function setLeaveItems(list: string[]) {
+  app.leave = { items: list.map((x) => x.trim()).filter(Boolean), checked: {} };
+  save();
+}
+
+export function toggleLeave(item: string, now = Date.now()) {
+  const checked = { ...app.leave.checked };
+  if (checked[item] && now - checked[item] < LEAVE_RESET_MS) delete checked[item];
+  else checked[item] = now;
+  app.leave = { ...app.leave, checked };
+  save();
+}
+
+export function resetLeave() {
+  app.leave = { ...app.leave, checked: {} };
   save();
 }

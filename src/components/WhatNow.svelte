@@ -1,10 +1,11 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { STEPS, type DirectionId } from '../lib/directions';
-  import { atWork, dayKey, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
+  import { atWork, dayKey, dayStart, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
   import { medCandidates } from '../lib/modules/meds';
   import { shortOnSleep } from '../lib/modules/sleep';
-  import { takeDose } from '../lib/store.svelte';
+  import { boostList, takeDose } from '../lib/store.svelte';
+  import { boostCandidate } from '../lib/modules/small';
   import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
@@ -32,6 +33,8 @@
     const nowTs = Date.now();
     const k = dayKey(nowTs);
     const list = [...medCandidates(app.meds, app.medLog, k, nowTs), ...taskCandidates(app.tasks, k)];
+    const boost = boostCandidate(boostList(), app.energy[k], !!app.rough[k], Math.floor(dayStart(nowTs) / 86_400_000));
+    if (boost) list.push(boost);
     if (shortOnSleep(app.sleep, nowTs)) {
       list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
     }
@@ -117,6 +120,7 @@
     const c = current.suggestion;
     if (c.medTime) return t('med.now.why');
     if (c.id === 'slaap-tip') return t('sleep.tip.why');
+    if (c.id.startsWith('oppepper:')) return t('boost.why');
     const own = c.taskId ? '' : t(`sug.${c.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
     return `${rule} ${own}`.trim();

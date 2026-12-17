@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.7.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Gedachten-wachtrij: parkeer een idee dat je afleidt, ook vanuit een lopende taak. Later maak je er een taak van of gooi je het weg.', en: 'Thought queue: park an idea that distracts you, even from a running task. Later turn it into a task or toss it.' },
+      { nl: 'Kleine overwinningen: zie alles wat je vandaag deed, en zet er zelf dingen bij.', en: 'Small wins: see everything you did today, and add things yourself.' },
+      { nl: 'Oppepperlijst: je eigen dingen van 5 minuten die energie geven. Bij weinig energie stelt Wat nu? er één voor.', en: 'Pick-me-up list: your own 5-minute energy boosters. With low energy What now? suggests one.' },
+      { nl: 'Vertrekchecklist: sleutels, portefeuille, gsm, medicatie. Pas de lijst aan zoals jij wilt.', en: 'Leaving checklist: keys, wallet, phone, medication. Change the list the way you like.' }
+    ]
+  },
+  {
     version: '0.6.0',
     date: '2026-12-17',
     items: [

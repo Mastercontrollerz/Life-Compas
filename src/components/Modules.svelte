@@ -7,11 +7,11 @@
   // Groepen uit het ontwerp. De modules zelf komen in latere stappen.
   const groups = [
     { id: 'lichaam', items: ['slaap', 'eten', 'medicatie', 'bewegen'] },
-    { id: 'thuis', items: ['huishouden', 'geld', 'waar-ligt-het'] },
-    { id: 'hoofd', items: ['taken', 'dagboek', 'hyperfocus', 'pauze'] }
+    { id: 'thuis', items: ['vertrek', 'huishouden', 'geld', 'waar-ligt-het'] },
+    { id: 'hoofd', items: ['taken', 'wachtrij', 'overwinningen', 'oppeppers', 'dagboek', 'hyperfocus', 'pauze'] }
   ];
   // Modules die al werken, met hun scherm.
-  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek' };
+  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>
@@ -57,6 +57,8 @@
     justify-content: space-between;
     font-weight: 800;
     font-size: 15px;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
   .tile.on {
     color: var(--ink);

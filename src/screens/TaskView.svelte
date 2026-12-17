@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ParkThought from '../components/ParkThought.svelte';
   import { DIRECTIONS, type DirectionId } from '../lib/directions';
   import { currentStep, doneCount, isFinished, recipeName, type Repeat } from '../lib/tasks';
   import {
@@ -162,6 +163,7 @@
           </div>
           <button class="big accent" onclick={ready}>{t('task.ready')}</button>
           <div class="row"><button class="pill" onclick={() => (endsAt = null)}>{t('task.stop')}</button></div>
+          <ParkThought />
         {:else}
           <button class="big accent" onclick={start}>{t('task.start', { n: cur.minutes })}</button>
           <div class="row">
