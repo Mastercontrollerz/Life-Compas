@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Kompas</title>
+    <meta name="claude:search" content="Kompas is een rustige app op je telefoon die voorstelt wat je nu kunt doen, verdeeld over vier richtingen: zelfzorg, geliefde, werk en hobby's, vrienden en familie. Een kompas met treden laat zien hoe je week in balans is. Je kunt een voorstel starten, iets anders kiezen of het uitstellen, en snel iets in je inbox gooien." />
+    <meta name="description" content="Rustig kiezen wat je nu doet, in balans." />
+    <meta name="theme-color" content="#15171C" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <script>
+      // Thema meteen goed zetten, zodat het scherm niet flitst.
+      (function () {
+        var look = 'auto';
+        try { look = JSON.parse(localStorage.getItem('kompas.v1')).settings.theme || 'auto'; } catch (e) {}
+        if (look === 'auto') look = matchMedia('(prefers-color-scheme: dark)').matches ? 'donker' : 'licht';
+        document.documentElement.dataset.look = look;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

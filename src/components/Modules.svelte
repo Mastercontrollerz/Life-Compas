@@ -1,0 +1,57 @@
+<script lang="ts">
+  import Sheet from './Sheet.svelte';
+  import { t } from '../lib/store.svelte';
+
+  let { open = $bindable(false) }: { open: boolean } = $props();
+
+  // Groepen uit het ontwerp. De modules zelf komen in latere stappen.
+  const groups = [
+    { id: 'lichaam', items: ['slaap', 'eten', 'medicatie', 'bewegen'] },
+    { id: 'thuis', items: ['huishouden', 'geld', 'waar-ligt-het'] },
+    { id: 'hoofd', items: ['dagboek', 'hyperfocus', 'pauze'] }
+  ];
+</script>
+
+<Sheet bind:open title={t('modules.title')}>
+  {#each groups as g (g.id)}
+    <h3>{t(`modules.${g.id}`)}</h3>
+    <div class="tiles">
+      {#each g.items as m (m)}
+        <div class="tile" aria-disabled="true">
+          <span>{t(`mod.${m}`)}</span>
+          <small>{t('mod.soon')}</small>
+        </div>
+      {/each}
+    </div>
+  {/each}
+</Sheet>
+
+<style>
+  h3 {
+    margin: 16px 0 8px;
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 800;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+  }
+  .tile {
+    min-height: 72px;
+    border-radius: 18px;
+    background: var(--chip);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  small {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>

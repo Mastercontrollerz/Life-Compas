@@ -1,0 +1,275 @@
+// Alle gegevens blijven op dit toestel (localStorage). Later komt hier sync bij.
+import { DEFAULT_TARGETS, addDays, dayKey, markDone, postpone, prune, weekStart, type DoneItem, type Energy, type EngineState, type WorkHours } from './engine';
+import { SUGGESTIONS } from './suggestions';
+import { addStep, completeStep, createTask, newId, remember, splitStep, type OwnRecipes, type Task } from './tasks';
+import { translate, type Lang } from './i18n';
+import type { DirectionId } from './directions';
+
+export type Theme = 'auto' | 'licht' | 'donker';
+
+export interface InboxItem {
+  id: string;
+  text: string;
+  at: number;
+}
+
+export type Mood = 1 | 2 | 3 | 4 | 5;
+
+export interface Checkin {
+  mood?: Mood;
+  note?: string;
+  at: number;
+}
+
+export interface Profile {
+  onboarded: boolean;
+  /** Oost: een partner, of "je dierbaarste". */
+  partner: boolean;
+  /** Zuid: vooral werk, vooral hobby's of allebei. */
+  south: 'werk' | 'hobby' | 'beide';
+  /** Vaste werktijden; leeg bij wisselende diensten of geen werk. */
+  work: WorkHours | null;
+}
+
+interface Saved {
+  v: 1;
+  profile: Profile;
+  /** Per dag (YYYY-MM-DD): energie en slechte-dag-modus. */
+  energy: Record<string, Energy>;
+  rough: Record<string, boolean>;
+  checkins: Record<string, Checkin>;
+  engine: EngineState;
+  inbox: InboxItem[];
+  tasks: Task[];
+  own: OwnRecipes;
+  settings: {
+    theme: Theme;
+    lang: Lang;
+    /** Nieuwe versies meteen installeren (anders zelf op de knop drukken). */
+    autoUpdate: boolean;
+    lastCheck?: number;
+    /** Laatste versie waarvan de gebruiker "Wat is er nieuw" heeft gezien. */
+    seenVersion?: string;
+  };
+}
+
+const KEY = 'kompas.v1';
+
+function fresh(): Saved {
+  // Nederlands is de standaard; Engels kies je onder Jij.
+  const lang: Lang = 'nl';
+  return {
+    v: 1,
+    profile: { onboarded: false, partner: true, south: 'beide', work: null },
+    energy: {},
+    rough: {},
+    checkins: {},
+    engine: { done: [], postponed: {}, targets: { ...DEFAULT_TARGETS } },
+    inbox: [],
+    tasks: [],
+    own: {},
+    settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
+  };
+}
+
+function load(): Saved {
+  const base = fresh();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const s = JSON.parse(raw) as Partial<Saved>;
+    return {
+      v: 1,
+      profile: { ...base.profile, ...(s.profile ?? {}) },
+      energy: s.energy ?? {},
+      rough: s.rough ?? {},
+      checkins: s.checkins ?? {},
+      engine: {
+        done: Array.isArray(s.engine?.done) ? s.engine!.done : [],
+        postponed: s.engine?.postponed ?? {},
+        targets: { ...DEFAULT_TARGETS, ...(s.engine?.targets ?? {}) }
+      },
+      inbox: Array.isArray(s.inbox) ? s.inbox : [],
+      tasks: Array.isArray(s.tasks) ? s.tasks : [],
+      own: s.own ?? {},
+      settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
+    };
+  } catch {
+    return base;
+  }
+}
+
+export const app = $state<Saved>(load());
+app.engine = prune(app.engine, Date.now());
+
+export function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(app));
+  } catch {
+    // Geen opslag beschikbaar (bijv. privé-venster): de app werkt gewoon door.
+  }
+}
+
+export function t(key: string, params?: Record<string, string | number>) {
+  return translate(app.settings.lang, key, params);
+}
+
+/** Naam van een richting, aangepast aan de kennismaking. */
+export function dirName(id: DirectionId, short = false) {
+  const p = app.profile;
+  if (id === 'geliefde' && !p.partner) return t('dir.geliefde.alt');
+  if (id === 'werk' && p.south !== 'beide') return t(`dir.werk.${p.south}`);
+  if (id === 'vrienden' && short) return t('dir.vrienden.short');
+  return t(`dir.${id}`);
+}
+
+export function addInbox(text: string) {
+  const clean = text.trim();
+  if (!clean) return;
+  app.inbox.unshift({ id: crypto.randomUUID?.() ?? String(Date.now() + Math.random()), text: clean, at: Date.now() });
+  save();
+}
+
+export function removeInbox(id: string) {
+  app.inbox = app.inbox.filter((x) => x.id !== id);
+  save();
+}
+
+/** Voorbeeldweek om het kompas en het weekoverzicht te laten zien. */
+export function fillDemo(now = Date.now()) {
+  const ws = weekStart(now);
+  const today = (new Date(now).getDay() + 6) % 7;
+  // [dag (0 = ma), uur, minuut, suggestie]
+  const plan: [number, number, number, string][] = [
+    [0, 20, 0, 'hobby-kwartier'],
+    [0, 21, 30, 'lief-bericht'],
+    [1, 10, 0, 'wandelen'],
+    [1, 19, 30, 'familie-bellen'],
+    [2, 9, 30, 'een-taakje'],
+    [2, 20, 0, 'samen-thee'],
+    [3, 9, 0, 'inbox-leeg'],
+    [3, 9, 15, 'vriend-bericht'],
+    [3, 9, 30, 'samen-plannen'],
+    [3, 9, 45, 'hobby-kwartier']
+  ];
+  const done: DoneItem[] = plan.map(([day, h, m, sid]) => {
+    const d = new Date(addDays(ws, Math.min(day, today)));
+    d.setHours(h, m, 0, 0);
+    const at = Math.min(d.getTime(), now - 60_000);
+    return { dir: SUGGESTIONS.find((x) => x.id === sid)!.dir, sid, at };
+  });
+  // Eerdere weken: zelfzorg lukte vaak op dinsdag (voor "Wat opvalt").
+  for (let w = 1; w <= 3; w++) {
+    const d = new Date(addDays(ws, 1 - 7 * w));
+    d.setHours(10, 0, 0, 0);
+    done.push({ dir: 'zelfzorg', sid: 'wandelen', at: d.getTime() });
+  }
+  app.engine = { ...app.engine, done, postponed: {} };
+  // Een voorbeeldtaak en wat dingen in de inbox.
+  const nl = app.settings.lang === 'nl';
+  const attic = nl ? 'Zolder opruimen' : 'Tidy the attic';
+  if (!app.tasks.some((x) => x.title === attic)) {
+    const task = createTask(attic, app.settings.lang, app.own, now);
+    task.steps[0].doneAt = now - 24 * 60 * 60 * 1000;
+    app.tasks.unshift(task);
+  }
+  for (const text of nl ? ['Tandarts bellen', 'Belastingformulier invullen'] : ['Call the dentist', 'Fill in the tax form']) {
+    if (!app.inbox.some((x) => x.text === text)) app.inbox.push({ id: newId(), text, at: now });
+  }
+  save();
+}
+
+export function resetAll() {
+  const keep = app.settings;
+  const f = fresh();
+  app.engine = f.engine;
+  app.energy = f.energy;
+  app.rough = f.rough;
+  app.checkins = f.checkins;
+  app.inbox = f.inbox;
+  app.tasks = f.tasks;
+  app.own = f.own;
+  app.settings = keep;
+  save();
+}
+
+// ---- Taken ----
+
+export function findTask(id: string) {
+  return app.tasks.find((x) => x.id === id) ?? null;
+}
+
+export function newTask(title: string): Task | null {
+  if (!title.trim()) return null;
+  const task = createTask(title, app.settings.lang, app.own, Date.now());
+  app.tasks.unshift(task);
+  save();
+  return task;
+}
+
+/** Een inbox-ding wordt een taak (en verdwijnt uit de inbox). */
+export function inboxToTask(id: string): Task | null {
+  const item = app.inbox.find((x) => x.id === id);
+  if (!item) return null;
+  const task = newTask(item.text);
+  if (task) removeInbox(id);
+  return task;
+}
+
+export function updateTask(id: string, change: (t: Task) => Task) {
+  app.tasks = app.tasks.map((x) => (x.id === id ? change(x) : x));
+  const t = findTask(id);
+  if (t) app.own = remember(app.own, t);
+  save();
+}
+
+export function finishStep(taskId: string, stepId: string) {
+  const task = findTask(taskId);
+  const step = task?.steps.find((x) => x.id === stepId);
+  if (!task || !step) return;
+  const now = Date.now();
+  updateTask(taskId, (t) => completeStep(t, stepId, now));
+  // Een gedaan stapje telt als trede in de richting van de taak.
+  app.engine = markDone(app.engine, { id: `task:${taskId}:${stepId}`, dir: task.dir, minutes: step.minutes, title: step.title }, now);
+  save();
+}
+
+export function postponeTask(taskId: string) {
+  const task = findTask(taskId);
+  if (!task) return;
+  app.engine = postpone(app.engine, { id: `task:${taskId}`, dir: task.dir, minutes: 0 }, Date.now());
+  save();
+}
+
+export function deleteTask(id: string) {
+  app.tasks = app.tasks.filter((x) => x.id !== id);
+  save();
+}
+
+export { addStep, splitStep };
+
+// ---- Dag: energie, slechte dag, check-in ----
+
+export const today = () => dayKey(Date.now());
+
+export function setEnergy(key: string, e: Energy | null) {
+  if (e) app.energy[key] = e;
+  else delete app.energy[key];
+  save();
+}
+
+export function setRough(key: string, on: boolean) {
+  if (on) app.rough[key] = true;
+  else delete app.rough[key];
+  save();
+}
+
+export function saveCheckin(key: string, c: Checkin) {
+  app.checkins[key] = c;
+  save();
+}
+
+export function setProfile(p: Partial<Profile>) {
+  app.profile = { ...app.profile, ...p };
+  save();
+}

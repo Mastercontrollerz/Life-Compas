@@ -1,0 +1,58 @@
+// Versiegeschiedenis voor gebruikers: in gewone taal, wat er nieuw is.
+// De technische geschiedenis staat op GitHub (commits en pull requests).
+// Bij een nieuwe versie: zet hier bovenaan een regel en verhoog de versie in package.json.
+import type { Lang } from './i18n';
+
+export interface Release {
+  version: string;
+  date: string;
+  items: Record<Lang, string>[];
+}
+
+export const CHANGELOG: Release[] = [
+  {
+    version: '0.4.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Avond-check-in: kijk terug op je dag, kies wanneer uitgestelde dingen beter passen.', en: 'Evening check-in: look back on your day and pick a better time for postponed things.' },
+      { nl: 'Energie vandaag: bij weinig energie stelt Kompas alleen korte dingen voor.', en: 'Energy today: with low energy Kompas only suggests short things.' },
+      { nl: 'Zware dag: alleen heel kleine dingen, zelfzorg eerst.', en: 'Rough day: only tiny things, self-care first.' },
+      { nl: 'Kennismaking bij de eerste start: partner of dierbaarste, werk of hobby\'s, je werktijden.', en: 'Introduction on first start: partner or dearest, work or hobbies, your work hours.' },
+      { nl: 'Tijdens je werk laat Kompas je met rust.', en: 'Kompas leaves you alone while you work.' },
+      { nl: 'Updates: zie wanneer er een nieuwe versie is en kies zelf of Kompas automatisch bijwerkt.', en: 'Updates: see when a new version is out and choose whether Kompas updates automatically.' }
+    ]
+  },
+  {
+    version: '0.3.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Taak in stapjes: maak van iets in je inbox een taak met kleine stapjes.', en: 'Task in steps: turn something in your inbox into a task with small steps.' },
+      { nl: 'Acht recepten, zoals opruimen, rekeningen en een telefoontje.', en: 'Eight recipes, like tidying up, bills and a phone call.' },
+      { nl: 'Timer, "Te groot" en "Ander moment" bij elk stapje.', en: 'Timer, "Too big" and "Another time" for every step.' }
+    ]
+  },
+  {
+    version: '0.2.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Week: zie per dag wat je deed, je balans en wat opvalt.', en: 'Week: see what you did each day, your balance and what stands out.' }
+    ]
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Eerste versie: het kompas met treden, Wat nu?, inbox en rustknop.', en: 'First version: the step compass, What now?, inbox and calm button.' },
+      { nl: 'Licht en donker thema, Nederlands en Engels.', en: 'Light and dark theme, Dutch and English.' }
+    ]
+  }
+];
+
+/** Vergelijk versies als 1.2.3 (een "v" ervoor mag). Positief als a nieuwer is. */
+export function compareVersions(a: string, b: string): number {
+  const p = (v: string) => v.replace(/^v/i, '').split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  const x = p(a);
+  const y = p(b);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+  return 0;
+}
