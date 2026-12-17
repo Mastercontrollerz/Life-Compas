@@ -10,6 +10,7 @@
     finishStep,
     findTask,
     postponeTask,
+    addWin,
     splitStep,
     t,
     updateTask
@@ -44,6 +45,7 @@
 
   $effect(() => {
     if (endsAt === null) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
     const tick = () => {
       left = Math.max(0, Math.round((endsAt! - Date.now()) / 1000));
       if (left === 0) {
@@ -51,17 +53,26 @@
         navigator.vibrate?.([200, 100, 200]);
       }
     };
+    timer = setInterval(tick, 1000);
     tick();
-    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   });
 
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  function start() {
+  // Taak-start in 2 minuten: alleen beginnen, daarna mag je stoppen.
+  let short = $state(false);
+  function start(min?: number) {
     if (!cur) return;
     note = '';
-    endsAt = Date.now() + cur.minutes * 60_000;
+    short = min === 2;
+    endsAt = Date.now() + (min ?? cur.minutes) * 60_000;
+  }
+  function stopShort() {
+    if (cur) addWin(t('task.two.win', { title: cur.title }));
+    endsAt = null;
+    short = false;
+    note = t('task.two.note');
   }
   function ready() {
     if (!task || !cur) return;
@@ -161,11 +172,23 @@
             <span class="clock" role="timer">{mmss(left)}</span>
             <span class="muted">{left > 0 ? t('task.running') : t('task.timeUp')}</span>
           </div>
-          <button class="big accent" onclick={ready}>{t('task.ready')}</button>
-          <div class="row"><button class="pill" onclick={() => (endsAt = null)}>{t('task.stop')}</button></div>
+          {#if short && left === 0}
+            <p class="note">{t('task.two.done')}</p>
+            <button class="big accent" onclick={() => start()}>{t('task.two.more', { n: cur.minutes })}</button>
+            <div class="row">
+              <button class="pill" onclick={ready}>{t('task.ready')}</button>
+              <button class="pill" onclick={stopShort}>{t('task.two.stop')}</button>
+            </div>
+          {:else}
+            <button class="big accent" onclick={ready}>{t('task.ready')}</button>
+            <div class="row"><button class="pill" onclick={() => ((endsAt = null), (short = false))}>{t('task.stop')}</button></div>
+          {/if}
           <ParkThought />
         {:else}
-          <button class="big accent" onclick={start}>{t('task.start', { n: cur.minutes })}</button>
+          <button class="big accent" onclick={() => start()}>{t('task.start', { n: cur.minutes })}</button>
+          {#if cur.minutes > 2}
+            <button class="two" onclick={() => start(2)}>{t('task.two')}</button>
+          {/if}
           <div class="row">
             <button class="pill" onclick={tooBig}>{t('task.tooBig')}</button>
             <button class="pill" onclick={later}>{t('task.otherTime')}</button>
@@ -224,6 +247,18 @@
 {/if}
 
 <style>
+  .two {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-top: 8px;
+    border: 2px solid var(--zelfzorg);
+    border-radius: 16px;
+    background: none;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 800;
+  }
   .back {
     display: inline-flex;
     align-items: center;

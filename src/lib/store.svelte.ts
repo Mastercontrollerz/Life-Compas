@@ -4,10 +4,19 @@ import { SUGGESTIONS } from './suggestions';
 import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
-import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note } from './modules/small';
+import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
 import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
 import type { DirectionId } from './directions';
+
+export interface Review {
+  good: string;
+  hard: string;
+  thanks: string;
+  /** Eén ding dat je volgende week anders doet. */
+  change: string;
+  at: number;
+}
 
 export type Theme = 'auto' | 'licht' | 'donker';
 
@@ -58,6 +67,10 @@ interface Saved {
   boosts: string[] | null;
   /** Vertrekchecklist: eigen lijst (null = standaard) en wanneer iets afgevinkt is. */
   leave: { items: string[] | null; checked: Record<string, number> };
+  /** Prikkelmeter: laatste stand. */
+  senses: Senses | null;
+  /** Zondagse terugblik per week (sleutel = maandag, YYYY-MM-DD). */
+  reviews: Record<string, Review>;
   settings: {
     theme: Theme;
     lang: Lang;
@@ -92,6 +105,8 @@ function fresh(): Saved {
     wins: [],
     boosts: null,
     leave: { items: null, checked: {} },
+    senses: null,
+    reviews: {},
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -124,6 +139,8 @@ function load(): Saved {
       wins: Array.isArray(s.wins) ? s.wins : [],
       boosts: Array.isArray(s.boosts) ? s.boosts : null,
       leave: { items: Array.isArray(s.leave?.items) ? s.leave!.items : null, checked: s.leave?.checked ?? {} },
+      senses: s.senses ?? null,
+      reviews: s.reviews ?? {},
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -239,6 +256,15 @@ export function fillDemo(now = Date.now()) {
       return { id: newId(), at: d.getTime(), text, mood: [4, 2, 5][i] };
     });
   }
+  const lastWeek = dayKey(addDays(weekStart(now), -7));
+  if (!app.reviews[lastWeek]) {
+    app.reviews = {
+      ...app.reviews,
+      [lastWeek]: nl
+        ? { good: 'Drie keer gewandeld.', hard: 'Weinig tijd voor vrienden.', thanks: 'Een fijne avond samen.', change: 'Woensdag een vriend bellen.', at: addDays(weekStart(now), -1) + 18 * 3_600_000 }
+        : { good: 'Went for a walk three times.', hard: 'Little time for friends.', thanks: 'A lovely evening together.', change: 'Call a friend on Wednesday.', at: addDays(weekStart(now), -1) + 18 * 3_600_000 }
+    };
+  }
   if (!app.thoughts.length) {
     app.thoughts = (nl ? ['Cadeau voor mama opzoeken', 'Fietsband oppompen'] : ['Look up a present for mum', 'Pump up the bike tyre']).map((text, i) => ({ id: newId(), text, at: now - (i + 1) * 3_600_000 }));
   }
@@ -272,6 +298,8 @@ export function resetAll() {
   app.wins = f.wins;
   app.boosts = f.boosts;
   app.leave = f.leave;
+  app.senses = f.senses;
+  app.reviews = f.reviews;
   app.settings = keep;
   save();
 }
@@ -475,5 +503,17 @@ export function toggleLeave(item: string, now = Date.now()) {
 
 export function resetLeave() {
   app.leave = { ...app.leave, checked: {} };
+  save();
+}
+
+export function setSenses(level: number) {
+  app.senses = { level, at: Date.now() };
+  save();
+}
+
+export const reviewKey = (now: number) => dayKey(weekStart(now));
+
+export function saveReview(key: string, r: Omit<Review, 'at'>) {
+  app.reviews = { ...app.reviews, [key]: { ...r, at: Date.now() } };
   save();
 }

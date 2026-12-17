@@ -17,6 +17,8 @@
   import Wins from './screens/modules/Wins.svelte';
   import Boosts from './screens/modules/Boosts.svelte';
   import Leave from './screens/modules/Leave.svelte';
+  import Focus from './screens/modules/Focus.svelte';
+  import Review from './screens/modules/Review.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -95,6 +97,10 @@
     <Boosts />
   {:else if page === 'vertrek'}
     <Leave {now} />
+  {:else if page === 'focus'}
+    <Focus />
+  {:else if page === 'terugblik'}
+    <Review {now} />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}

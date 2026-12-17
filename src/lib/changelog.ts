@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Alleen 2 minuten beginnen: bij elke taakstap. Daarna mag je stoppen, of gewoon verder doen.', en: 'Just start for 2 minutes: on every task step. Then you may stop, or simply keep going.' },
+      { nl: 'Prikkelmeter (bij de energieknop): staat hij op "te vol", dan stelt Kompas 2 uur lang alleen rustige dingen voor.', en: 'Stimulation meter (under the energy button): at "too much" Kompas only suggests calm things for 2 hours.' },
+      { nl: 'Zondagse terugblik: je week in drie zinnen en één ding dat je anders doet. Op zondagmiddag verschijnt hij op Vandaag.', en: 'Sunday review: your week in three sentences and one thing to do differently. It shows up on Today on Sunday afternoon.' },
+      { nl: 'Samen focussen: stuur iemand een uitnodiging en focus tegelijk, elk met je eigen ding.', en: 'Focus together: send someone an invite and focus at the same time, each on your own thing.' }
+    ]
+  },
+  {
     version: '0.7.0',
     date: '2026-12-17',
     items: [

@@ -8,10 +8,10 @@
   const groups = [
     { id: 'lichaam', items: ['slaap', 'eten', 'medicatie', 'bewegen'] },
     { id: 'thuis', items: ['vertrek', 'huishouden', 'geld', 'waar-ligt-het'] },
-    { id: 'hoofd', items: ['taken', 'wachtrij', 'overwinningen', 'oppeppers', 'dagboek', 'hyperfocus', 'pauze'] }
+    { id: 'hoofd', items: ['taken', 'focus', 'wachtrij', 'overwinningen', 'oppeppers', 'dagboek', 'terugblik', 'hyperfocus', 'pauze'] }
   ];
   // Modules die al werken, met hun scherm.
-  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek' };
+  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek', focus: '#focus', terugblik: '#terugblik' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>

@@ -51,3 +51,13 @@ export function boostCandidate(list: string[], energy: Energy | undefined, rough
   const i = ((dayIndex % list.length) + list.length) % list.length;
   return { id: `oppepper:${i}`, dir: 'zelfzorg', minutes: 5, title: list[i], boost: 0.3 };
 }
+
+/** Prikkelmeter: 1 = rustig ... 5 = te vol. "Te vol" geldt 2 uur. */
+export interface Senses {
+  level: number;
+  at: number;
+}
+export const SENSES_MS = 2 * 60 * 60 * 1000;
+export function overloaded(s: Senses | null, now: number): boolean {
+  return !!s && s.level >= 5 && now - s.at < SENSES_MS;
+}

@@ -8,7 +8,7 @@
   import type { DirectionId } from '../lib/directions';
   import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
-  import { app, save, t } from '../lib/store.svelte';
+  import { app, reviewKey, save, t } from '../lib/store.svelte';
   import { compareVersions } from '../lib/changelog';
 
   let { now }: { now: number } = $props();
@@ -64,6 +64,16 @@
     <span>
       <b>{t('ci.open')}</b>
       <small>{t('ci.open.text')}</small>
+    </span>
+    <span class="go">{t('ci.open.go')}</span>
+  </a>
+  <div class="gap"></div>
+{/if}
+{#if new Date(now).getDay() === 0 && new Date(now).getHours() >= 16 && !app.reviews[reviewKey(now)]}
+  <a class="evening" href="#terugblik">
+    <span>
+      <b>{t('review.open')}</b>
+      <small>{t('review.open.text')}</small>
     </span>
     <span class="go">{t('ci.open.go')}</span>
   </a>

@@ -4,8 +4,8 @@
   import { atWork, dayKey, dayStart, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
   import { medCandidates } from '../lib/modules/meds';
   import { shortOnSleep } from '../lib/modules/sleep';
-  import { boostList, takeDose } from '../lib/store.svelte';
-  import { boostCandidate } from '../lib/modules/small';
+  import { boostList, setSenses, takeDose } from '../lib/store.svelte';
+  import { boostCandidate, overloaded } from '../lib/modules/small';
   import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
@@ -25,7 +25,8 @@
   // Even iets kleins tijdens het werk, op eigen verzoek.
   let workAnyway = $state(false);
   let key = $derived(dayKey(now));
-  let rough = $derived(!!app.rough[key]);
+  let full = $derived(overloaded(app.senses, now));
+  let rough = $derived(!!app.rough[key] || full);
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
 
   /** Extra kandidaten: medicatie op tijd, stapjes van taken en een slaaptip. */
@@ -42,7 +43,10 @@
   }
 
   function refresh() {
-    const day = untrack(() => ({ energy: app.energy[dayKey(Date.now())], rough: !!app.rough[dayKey(Date.now())] || workAnyway }));
+    const day = untrack(() => ({
+      energy: app.energy[dayKey(Date.now())],
+      rough: !!app.rough[dayKey(Date.now())] || overloaded(app.senses, Date.now()) || workAnyway
+    }));
     current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, untrack(extras));
     active = current?.suggestion.dir ?? null;
   }
@@ -52,6 +56,7 @@
     void chosen;
     void app.energy[key];
     void app.rough[key];
+    void app.senses;
     void workAnyway;
     untrack(() => {
       skip = [];
@@ -128,7 +133,12 @@
 </script>
 
 <section class="card" aria-label={t('now.title')} aria-live="polite">
-  {#if rough && !workAnyway}
+  {#if full && !workAnyway}
+    <div class="calm">
+      <p><b>{t('senses.full.title')}.</b> {t('senses.full.text')}</p>
+      <button class="pill" onclick={() => setSenses(3)}>{t('senses.full.off')}</button>
+    </div>
+  {:else if rough && !workAnyway}
     <div class="calm">
       <p><b>{t('rough.title')}.</b> {t('rough.text')}</p>
       <button class="pill" onclick={() => setRough(key, false)}>{t('rough.off')}</button>
