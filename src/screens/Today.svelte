@@ -4,6 +4,7 @@
   import Inbox from '../components/Inbox.svelte';
   import Rest from '../components/Rest.svelte';
   import EnergyButton from '../components/EnergyButton.svelte';
+  import Sheet from '../components/Sheet.svelte';
   import type { DirectionId } from '../lib/directions';
   import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
@@ -14,6 +15,7 @@
   let chosen = $state<DirectionId | null>(null);
   let active = $state<DirectionId | null>(null);
   let rest = $state(false);
+  let explain = $state(false);
   let lv = $derived(levels(app.engine, now));
   function seen() {
     app.settings.seenVersion = __APP_VERSION__;
@@ -36,6 +38,15 @@
 </header>
 
 <Compass levels={lv} {active} {chosen} onpick={(id) => (chosen = chosen === id ? null : id)} />
+<p class="steps-line">
+  {t('steps.line')}
+  <button class="more" onclick={() => (explain = true)}>{t('steps.more')}</button>
+</p>
+<Sheet bind:open={explain} title={t('steps.title')}>
+  <p class="ex">{t('steps.p1')}</p>
+  <p class="ex">{t('steps.p2')}</p>
+  <p class="ex">{t('steps.p3')}</p>
+</Sheet>
 
 <div class="gap"></div>
 {#if compareVersions(__APP_VERSION__, app.settings.seenVersion ?? __APP_VERSION__) > 0}
@@ -92,6 +103,28 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .steps-line {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .more {
+    border: 0;
+    background: none;
+    padding: 6px 4px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ex {
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--muted);
   }
   .tools {
     display: flex;

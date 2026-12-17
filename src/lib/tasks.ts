@@ -1,6 +1,6 @@
 // Taken in kleine stapjes. Puur en testbaar; opslaan gebeurt in de store.
 import type { DirectionId } from './directions';
-import type { Candidate } from './engine';
+import { addDays, dayStart, type Candidate } from './engine';
 import type { Lang } from './i18n';
 import { matchRecipe, RECIPES } from './recipes';
 
@@ -13,6 +13,8 @@ export interface Step {
   smaller?: { title: string; minutes: number }[];
 }
 
+export type Repeat = 'dag' | 'week';
+
 export interface Task {
   id: string;
   title: string;
@@ -20,7 +22,16 @@ export interface Task {
   recipe?: string;
   steps: Step[];
   createdAt: number;
+  /** Herhalende taak: na afronden komt hij vanzelf terug. */
+  repeat?: Repeat;
+  /** Wanneer de laatste ronde klaar was (bij herhalende taken). */
+  finishedAt?: number;
+  /** Gekozen voor vandaag (YYYY-MM-DD). Hooguit drie taken per dag. */
+  today?: string;
 }
+
+/** Hoeveel taken je hooguit voor één dag kiest. */
+export const MAX_TODAY = 3;
 
 /** Stapjes die de gebruiker zelf bedacht, onthouden per taaktitel. */
 export type OwnRecipes = Record<string, { title: string; minutes: number }[]>;
@@ -59,7 +70,38 @@ export const doneCount = (task: Task) => task.steps.filter((x) => x.doneAt).leng
 export const isFinished = (task: Task) => task.steps.length > 0 && !currentStep(task);
 
 export function completeStep(task: Task, stepId: string, now: number): Task {
-  return { ...task, steps: task.steps.map((x) => (x.id === stepId ? { ...x, doneAt: now } : x)) };
+  const next = { ...task, steps: task.steps.map((x) => (x.id === stepId ? { ...x, doneAt: now } : x)) };
+  return isFinished(next) ? { ...next, finishedAt: now } : next;
+}
+
+/** Wanneer een herhalende taak weer terugkomt. */
+export function nextRound(task: Task): number | null {
+  if (!task.repeat || !task.finishedAt) return null;
+  return addDays(dayStart(task.finishedAt), task.repeat === 'dag' ? 1 : 7);
+}
+
+/** Herhalende taken die weer aan de beurt zijn, beginnen opnieuw. */
+export function refreshRepeats(tasks: Task[], now: number): Task[] {
+  let changed = false;
+  const out = tasks.map((task) => {
+    const at = nextRound(task);
+    if (at === null || now < at || !isFinished(task)) return task;
+    changed = true;
+    return { ...task, finishedAt: undefined, steps: task.steps.map(({ doneAt: _, ...rest }) => rest) };
+  });
+  return changed ? out : tasks;
+}
+
+/** Taken die vandaag gekozen zijn. */
+export const pickedToday = (tasks: Task[], key: string) => tasks.filter((x) => x.today === key && !isFinished(x));
+
+/** Kies een taak voor vandaag (of haal hem weg). Geeft null als er al drie zijn. */
+export function toggleToday(tasks: Task[], id: string, key: string): Task[] | null {
+  const task = tasks.find((x) => x.id === id);
+  if (!task) return tasks;
+  if (task.today === key) return tasks.map((x) => (x.id === id ? { ...x, today: undefined } : x));
+  if (pickedToday(tasks, key).length >= MAX_TODAY) return null;
+  return tasks.map((x) => (x.id === id ? { ...x, today: key } : x));
 }
 
 /** "Te groot": vervang een stapje door kleinere stapjes. */
@@ -87,9 +129,13 @@ export function remember(own: OwnRecipes, task: Task): OwnRecipes {
   return { ...own, [normal(task.title)]: task.steps.map(({ title, minutes }) => ({ title, minutes })) };
 }
 
-/** Het volgende stapje van elke open taak, als kandidaat voor "Wat nu?". */
-export function taskCandidates(tasks: Task[]): Candidate[] {
-  return tasks.flatMap((task) => {
+/**
+ * Het volgende stapje van elke open taak, als kandidaat voor "Wat nu?".
+ * Heb je taken voor vandaag gekozen, dan doen alleen die mee.
+ */
+export function taskCandidates(tasks: Task[], key?: string): Candidate[] {
+  const picked = key ? pickedToday(tasks, key) : [];
+  return (picked.length ? picked : tasks).flatMap((task) => {
     const step = currentStep(task);
     if (!step) return [];
     return [{ id: `task:${task.id}:${step.id}`, key: `task:${task.id}`, dir: task.dir, minutes: step.minutes, title: step.title, taskId: task.id, taskTitle: task.title }];

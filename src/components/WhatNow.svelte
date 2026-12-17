@@ -26,7 +26,7 @@
 
   function refresh() {
     const day = untrack(() => ({ energy: app.energy[dayKey(Date.now())], rough: !!app.rough[dayKey(Date.now())] || workAnyway }));
-    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, taskCandidates(app.tasks));
+    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, taskCandidates(app.tasks, dayKey(Date.now())));
     active = current?.suggestion.dir ?? null;
   }
 

@@ -8,7 +8,8 @@
   import CheckIn from './screens/CheckIn.svelte';
   import Onboarding from './screens/Onboarding.svelte';
   import type { Tab } from './lib/nav';
-  import { app } from './lib/store.svelte';
+  import { app, tickRepeats } from './lib/store.svelte';
+  import Tasks from './screens/Tasks.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -19,19 +20,31 @@
   let tab = $state<Tab>(fromHash());
   let taskId = $state<string | null>(taskFromHash());
   let checkin = $state(location.hash === '#checkin');
+  let tasksView = $state(location.hash === '#taken');
   let modules = $state(false);
   // Klok die elke minuut tikt, voor begroeting en weekstand.
   let now = $state(Date.now());
 
   $effect(() => {
-    const onHash = () => {
+    const onHash = (e?: HashChangeEvent) => {
+      try {
+        const from = e?.oldURL?.split('#')[1] ?? '';
+        if (location.hash.startsWith('#taak-')) sessionStorage.setItem('kompas.from', from === 'taken' ? 'taken' : 'vandaag');
+      } catch {
+        // sessionStorage niet beschikbaar: dan terug naar Vandaag.
+      }
       tab = fromHash();
       taskId = taskFromHash();
       checkin = location.hash === '#checkin';
+      tasksView = location.hash === '#taken';
       scrollTo(0, 0);
     };
     addEventListener('hashchange', onHash);
-    const id = setInterval(() => (now = Date.now()), 60_000);
+    tickRepeats();
+    const id = setInterval(() => {
+      now = Date.now();
+      tickRepeats(now);
+    }, 60_000);
     return () => {
       removeEventListener('hashchange', onHash);
       clearInterval(id);
@@ -59,7 +72,9 @@
 </script>
 
 <main>
-  {#if checkin}
+  {#if tasksView}
+    <Tasks />
+  {:else if checkin}
     <CheckIn {now} />
   {:else if taskId}
     {#key taskId}<TaskView id={taskId} />{/key}
