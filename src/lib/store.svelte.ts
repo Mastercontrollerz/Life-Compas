@@ -1,5 +1,5 @@
 // Alle gegevens blijven op dit toestel (localStorage). Later komt hier sync bij.
-import { DEFAULT_TARGETS, addDays, markDone, postpone, prune, weekStart, type DoneItem, type EngineState } from './engine';
+import { DEFAULT_TARGETS, addDays, dayKey, markDone, postpone, prune, weekStart, type DoneItem, type Energy, type EngineState, type WorkHours } from './engine';
 import { SUGGESTIONS } from './suggestions';
 import { addStep, completeStep, createTask, newId, remember, splitStep, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
@@ -13,13 +13,44 @@ export interface InboxItem {
   at: number;
 }
 
+export type Mood = 1 | 2 | 3 | 4 | 5;
+
+export interface Checkin {
+  mood?: Mood;
+  note?: string;
+  at: number;
+}
+
+export interface Profile {
+  onboarded: boolean;
+  /** Oost: een partner, of "je dierbaarste". */
+  partner: boolean;
+  /** Zuid: vooral werk, vooral hobby's of allebei. */
+  south: 'werk' | 'hobby' | 'beide';
+  /** Vaste werktijden; leeg bij wisselende diensten of geen werk. */
+  work: WorkHours | null;
+}
+
 interface Saved {
   v: 1;
+  profile: Profile;
+  /** Per dag (YYYY-MM-DD): energie en slechte-dag-modus. */
+  energy: Record<string, Energy>;
+  rough: Record<string, boolean>;
+  checkins: Record<string, Checkin>;
   engine: EngineState;
   inbox: InboxItem[];
   tasks: Task[];
   own: OwnRecipes;
-  settings: { theme: Theme; lang: Lang };
+  settings: {
+    theme: Theme;
+    lang: Lang;
+    /** Nieuwe versies meteen installeren (anders zelf op de knop drukken). */
+    autoUpdate: boolean;
+    lastCheck?: number;
+    /** Laatste versie waarvan de gebruiker "Wat is er nieuw" heeft gezien. */
+    seenVersion?: string;
+  };
 }
 
 const KEY = 'kompas.v1';
@@ -29,11 +60,15 @@ function fresh(): Saved {
   const lang: Lang = 'nl';
   return {
     v: 1,
+    profile: { onboarded: false, partner: true, south: 'beide', work: null },
+    energy: {},
+    rough: {},
+    checkins: {},
     engine: { done: [], postponed: {}, targets: { ...DEFAULT_TARGETS } },
     inbox: [],
     tasks: [],
     own: {},
-    settings: { theme: 'auto', lang }
+    settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
 
@@ -45,6 +80,10 @@ function load(): Saved {
     const s = JSON.parse(raw) as Partial<Saved>;
     return {
       v: 1,
+      profile: { ...base.profile, ...(s.profile ?? {}) },
+      energy: s.energy ?? {},
+      rough: s.rough ?? {},
+      checkins: s.checkins ?? {},
       engine: {
         done: Array.isArray(s.engine?.done) ? s.engine!.done : [],
         postponed: s.engine?.postponed ?? {},
@@ -53,7 +92,7 @@ function load(): Saved {
       inbox: Array.isArray(s.inbox) ? s.inbox : [],
       tasks: Array.isArray(s.tasks) ? s.tasks : [],
       own: s.own ?? {},
-      settings: { ...base.settings, ...(s.settings ?? {}) }
+      settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
     return base;
@@ -75,7 +114,12 @@ export function t(key: string, params?: Record<string, string | number>) {
   return translate(app.settings.lang, key, params);
 }
 
-export function dirName(id: DirectionId) {
+/** Naam van een richting, aangepast aan de kennismaking. */
+export function dirName(id: DirectionId, short = false) {
+  const p = app.profile;
+  if (id === 'geliefde' && !p.partner) return t('dir.geliefde.alt');
+  if (id === 'werk' && p.south !== 'beide') return t(`dir.werk.${p.south}`);
+  if (id === 'vrienden' && short) return t('dir.vrienden.short');
   return t(`dir.${id}`);
 }
 
@@ -139,6 +183,9 @@ export function resetAll() {
   const keep = app.settings;
   const f = fresh();
   app.engine = f.engine;
+  app.energy = f.energy;
+  app.rough = f.rough;
+  app.checkins = f.checkins;
   app.inbox = f.inbox;
   app.tasks = f.tasks;
   app.own = f.own;
@@ -200,3 +247,29 @@ export function deleteTask(id: string) {
 }
 
 export { addStep, splitStep };
+
+// ---- Dag: energie, slechte dag, check-in ----
+
+export const today = () => dayKey(Date.now());
+
+export function setEnergy(key: string, e: Energy | null) {
+  if (e) app.energy[key] = e;
+  else delete app.energy[key];
+  save();
+}
+
+export function setRough(key: string, on: boolean) {
+  if (on) app.rough[key] = true;
+  else delete app.rough[key];
+  save();
+}
+
+export function saveCheckin(key: string, c: Checkin) {
+  app.checkins[key] = c;
+  save();
+}
+
+export function setProfile(p: Partial<Profile>) {
+  app.profile = { ...app.profile, ...p };
+  save();
+}

@@ -5,6 +5,8 @@
   import Me from './screens/Me.svelte';
   import Week from './screens/Week.svelte';
   import TaskView from './screens/TaskView.svelte';
+  import CheckIn from './screens/CheckIn.svelte';
+  import Onboarding from './screens/Onboarding.svelte';
   import type { Tab } from './lib/nav';
   import { app } from './lib/store.svelte';
 
@@ -16,6 +18,7 @@
 
   let tab = $state<Tab>(fromHash());
   let taskId = $state<string | null>(taskFromHash());
+  let checkin = $state(location.hash === '#checkin');
   let modules = $state(false);
   // Klok die elke minuut tikt, voor begroeting en weekstand.
   let now = $state(Date.now());
@@ -24,6 +27,7 @@
     const onHash = () => {
       tab = fromHash();
       taskId = taskFromHash();
+      checkin = location.hash === '#checkin';
       scrollTo(0, 0);
     };
     addEventListener('hashchange', onHash);
@@ -55,7 +59,9 @@
 </script>
 
 <main>
-  {#if taskId}
+  {#if checkin}
+    <CheckIn {now} />
+  {:else if taskId}
     {#key taskId}<TaskView id={taskId} />{/key}
   {:else if tab === 'vandaag'}
     <Today {now} />
@@ -65,6 +71,10 @@
     <Me onlook={applyLook} />
   {/if}
 </main>
+
+{#if !app.profile.onboarded}
+  <Onboarding onlook={applyLook} />
+{/if}
 
 <NavBar {tab} onmodules={() => (modules = true)} />
 <Modules bind:open={modules} />

@@ -98,11 +98,24 @@ export interface Pick {
   reason: Reason;
 }
 
+export type Energy = 'laag' | 'midden' | 'hoog';
+
 export interface PickOptions {
   /** Al getoonde suggesties in deze reeks "Iets anders". */
   skip?: string[];
   /** Alleen uit deze richting kiezen (na tikken op het kompas). */
   dir?: DirectionId;
+  /** Energie van vandaag: bij weinig energie alleen korte dingen. */
+  energy?: Energy;
+  /** Slechte-dag-modus: alleen heel kleine dingen, zelfzorg eerst. */
+  rough?: boolean;
+}
+
+/** Langste duur (minuten) die Kompas voorstelt bij deze energie of modus. */
+export function maxMinutes(opts: PickOptions): number {
+  if (opts.rough) return 5;
+  if (opts.energy === 'laag') return 10;
+  return Infinity;
 }
 
 /**
@@ -119,9 +132,11 @@ export function pick(state: EngineState, now: number, opts: PickOptions = {}, ex
   const skip = new Set(opts.skip ?? []);
 
   const all: Candidate[] = [...extra, ...SUGGESTIONS];
+  const limit = maxMinutes(opts);
   const base = all.filter(
     (s) =>
       (!opts.dir || s.dir === opts.dir) &&
+      s.minutes <= limit &&
       (!s.when || s.when.includes(part)) &&
       !((state.postponed[s.key ?? s.id] ?? 0) > now)
   );
@@ -135,7 +150,9 @@ export function pick(state: EngineState, now: number, opts: PickOptions = {}, ex
   const pool = tries.find((list) => list.length > 0);
   if (!pool) return null;
 
-  const weight = (id: DirectionId) => DIRECTIONS.find((d) => d.id === id)!.weight;
+  // Bij een zware dag of weinig energie telt zelfzorg extra zwaar.
+  const care = opts.rough ? 2 : opts.energy === 'laag' ? 1.5 : 1;
+  const weight = (id: DirectionId) => DIRECTIONS.find((d) => d.id === id)!.weight * (id === 'zelfzorg' ? care : 1);
   const score = (s: Candidate) => weight(s.dir) * (1 - lv[s.dir] / STEPS) + (s.taskId ? TASK_BONUS : 0);
   const order = (s: Candidate) => all.indexOf(s);
   const sorted = [...pool].sort((a, b) => score(b) - score(a) || order(a) - order(b));
@@ -200,4 +217,45 @@ export function bestWeekday(state: EngineState, dir: DirectionId): number | null
   // Pas een patroon als het in minstens twee verschillende weken gebeurde.
   const weeks = new Set(items.filter((x) => (new Date(x.at).getDay() + 6) % 7 === best).map((x) => weekStart(x.at)));
   return weeks.size >= 2 ? best : null;
+}
+
+/** Datum als sleutel (lokale tijd), bijvoorbeeld 2026-12-17. */
+export function dayKey(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Wat vandaag is uitgesteld met "Later" (en nog niet gedaan). */
+export function postponedToday(state: EngineState, now: number): string[] {
+  const today = dayStart(now);
+  return Object.entries(state.postponed)
+    .filter(([, until]) => until - POSTPONE_MS >= today && until - POSTPONE_MS <= now)
+    .map(([key]) => key);
+}
+
+export type LaterChoice = 'morgen' | 'week' | 'laat';
+
+/** Avond-check-in: een uitgesteld ding naar een beter moment schuiven. */
+export function reschedule(state: EngineState, key: string, choice: LaterChoice, now: number): EngineState {
+  const tomorrow = addDays(dayStart(now), 1);
+  const until =
+    choice === 'morgen' ? tomorrow + 8 * 3600_000 : choice === 'week' ? addDays(tomorrow, 2) + 8 * 3600_000 : addDays(dayStart(now), 7);
+  return { ...state, postponed: { ...state.postponed, [key]: until } };
+}
+
+export interface WorkHours {
+  /** Werkdagen, 0 = maandag. */
+  days: number[];
+  /** Begin en einde in minuten na middernacht. */
+  from: number;
+  to: number;
+}
+
+/** Is de gebruiker nu aan het werk? Dan laat Kompas hem met rust. */
+export function atWork(work: WorkHours | null | undefined, now: number): boolean {
+  if (!work || !work.days.length || work.to <= work.from) return false;
+  const d = new Date(now);
+  const day = (d.getDay() + 6) % 7;
+  const min = d.getHours() * 60 + d.getMinutes();
+  return work.days.includes(day) && min >= work.from && min < work.to;
 }

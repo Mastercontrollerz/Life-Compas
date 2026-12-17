@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { STEPS, type DirectionId } from '../lib/directions';
-  import { levels, markDone, pick, postpone, type Pick } from '../lib/engine';
+  import { atWork, dayKey, levels, markDone, pick, postpone, type Pick } from '../lib/engine';
+  import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
 
@@ -17,14 +18,24 @@
   let current = $state<Pick | null>(null);
   let note = $state('');
 
+  // Even iets kleins tijdens het werk, op eigen verzoek.
+  let workAnyway = $state(false);
+  let key = $derived(dayKey(now));
+  let rough = $derived(!!app.rough[key]);
+  let working = $derived(atWork(app.profile.work, now) && !workAnyway);
+
   function refresh() {
-    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined }, taskCandidates(app.tasks));
+    const day = untrack(() => ({ energy: app.energy[dayKey(Date.now())], rough: !!app.rough[dayKey(Date.now())] || workAnyway }));
+    current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, taskCandidates(app.tasks));
     active = current?.suggestion.dir ?? null;
   }
 
   // Nieuwe keuze op het kompas: opnieuw kiezen in die richting.
   $effect(() => {
     void chosen;
+    void app.energy[key];
+    void app.rough[key];
+    void workAnyway;
     untrack(() => {
       skip = [];
       mode = 'suggest';
@@ -71,6 +82,10 @@
   }
 
   let lv = $derived(levels(app.engine, now));
+  let endTime = $derived.by(() => {
+    const m = app.profile.work?.to ?? 0;
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  });
   const title = (c: Pick['suggestion']) => c.title ?? t(`sug.${c.id}.title`);
   let why = $derived.by(() => {
     if (!current) return '';
@@ -83,7 +98,17 @@
 </script>
 
 <section class="card" aria-label={t('now.title')} aria-live="polite">
-  {#if !current}
+  {#if rough && !workAnyway}
+    <div class="calm">
+      <p><b>{t('rough.title')}.</b> {t('rough.text')}</p>
+      <button class="pill" onclick={() => setRough(key, false)}>{t('rough.off')}</button>
+    </div>
+  {/if}
+  {#if working}
+    <p class="head" style="color: var(--muted)">{t('work.busy')}</p>
+    <p class="title">{t('work.text', { end: endTime })}</p>
+    <div class="row"><button class="pill" onclick={() => (workAnyway = true)}>{t('work.anyway')}</button></div>
+  {:else if !current}
     <p class="title">{t('now.empty')}</p>
   {:else}
     {@const s = current.suggestion}
@@ -157,6 +182,28 @@
   }
   .neutral {
     background: var(--chip);
+  }
+  .calm {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: -6px -8px 14px;
+    padding: 10px 10px 10px 14px;
+    border-radius: 18px;
+    background: var(--chip);
+  }
+  .calm p {
+    flex: 1;
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .calm b {
+    color: var(--ink);
+  }
+  .calm .pill {
+    background: var(--card);
+    flex: none;
   }
   .note {
     margin: 10px 0 0;

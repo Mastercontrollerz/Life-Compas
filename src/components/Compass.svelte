@@ -55,7 +55,7 @@
       style="color: var(--{d.id}-ink)"
       onclick={() => onpick(d.id)}
     >
-      <span class="name">{d.id === 'vrienden' ? t('dir.vrienden.short') : dirName(d.id)}</span>
+      <span class="name">{dirName(d.id, true)}</span>
       <span class="lvl">{t('compass.of', { n: levels[d.id] })}</span>
     </button>
   {/each}

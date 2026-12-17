@@ -1,0 +1,20 @@
+# Kompas met automatische updates.
+# Gebruik: docker compose -f docker-compose.auto.yml up -d
+# Kompas haalt dan zelf elke nacht de nieuwste versie op (via Watchtower).
+services:
+  kompas:
+    image: ghcr.io/mastercontrollerz/life-compas:latest
+    container_name: kompas
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: kompas-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --label-enable --cleanup --schedule "0 0 4 * * *"

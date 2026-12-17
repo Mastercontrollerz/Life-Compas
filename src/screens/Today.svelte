@@ -3,16 +3,22 @@
   import WhatNow from '../components/WhatNow.svelte';
   import Inbox from '../components/Inbox.svelte';
   import Rest from '../components/Rest.svelte';
+  import EnergyButton from '../components/EnergyButton.svelte';
   import type { DirectionId } from '../lib/directions';
-  import { daypart, levels } from '../lib/engine';
+  import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
-  import { app, t } from '../lib/store.svelte';
+  import { app, save, t } from '../lib/store.svelte';
+  import { compareVersions } from '../lib/changelog';
 
   let { now }: { now: number } = $props();
   let chosen = $state<DirectionId | null>(null);
   let active = $state<DirectionId | null>(null);
   let rest = $state(false);
   let lv = $derived(levels(app.engine, now));
+  function seen() {
+    app.settings.seenVersion = __APP_VERSION__;
+    save();
+  }
 </script>
 
 <header>
@@ -20,15 +26,38 @@
     <p class="date">{dateLabel(app.settings.lang, now)}</p>
     <h1>{t(`greet.${daypart(now)}`)}</h1>
   </div>
+  <div class="tools">
+  <EnergyButton />
   <button class="round" aria-label={t('rest')} onclick={() => (rest = true)}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" /></svg>
     {t('rest.short')}
   </button>
+  </div>
 </header>
 
 <Compass levels={lv} {active} {chosen} onpick={(id) => (chosen = chosen === id ? null : id)} />
 
 <div class="gap"></div>
+{#if compareVersions(__APP_VERSION__, app.settings.seenVersion ?? __APP_VERSION__) > 0}
+  <div class="evening news">
+    <span>
+      <b>{t('up.updated', { v: __APP_VERSION__ })}</b>
+      <small><a href="#jij" onclick={seen}>{t('up.updated.see')}</a></small>
+    </span>
+    <button class="go" onclick={seen}>{t('up.dismiss')}</button>
+  </div>
+  <div class="gap"></div>
+{/if}
+{#if daypart(now) === 'avond' && new Date(now).getHours() >= 19 && !app.checkins[dayKey(now)]}
+  <a class="evening" href="#checkin">
+    <span>
+      <b>{t('ci.open')}</b>
+      <small>{t('ci.open.text')}</small>
+    </span>
+    <span class="go">{t('ci.open.go')}</span>
+  </a>
+  <div class="gap"></div>
+{/if}
 <WhatNow bind:chosen bind:active {now} />
 <div class="gap"></div>
 <Inbox />
@@ -63,6 +92,53 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .tools {
+    display: flex;
+    gap: 8px;
+  }
+  .evening {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 14px 20px;
+    border-radius: 22px;
+    background: var(--card);
+    box-shadow: var(--card-shadow);
+    border: 1.5px solid var(--vrienden);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .evening span:first-child {
+    flex: 1;
+  }
+  .evening b {
+    display: block;
+    font-weight: 800;
+  }
+  .evening small {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .news {
+    border-color: var(--zelfzorg);
+  }
+  .news a {
+    color: inherit;
+  }
+  .news .go {
+    border: 0;
+    background: var(--zelfzorg);
+  }
+  .go {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 20px;
+    background: var(--vrienden);
+    color: var(--on-accent);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
   }
   .gap {
     height: 12px;

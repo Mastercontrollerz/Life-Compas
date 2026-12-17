@@ -18,17 +18,23 @@ Je kunt altijd *Iets anders* of *Later* kiezen. Kompas duwt nooit te hard.
 
 ## Wat er nu in zit
 
+- Kennismaking bij de eerste start (partner of dierbaarste, werk of hobby's, werktijden)
 - Startscherm met het treden-kompas (licht en donker thema)
 - **Wat nu?** met vaste regels (geen AI): laagste richting eerst, zelfzorg telt
   het zwaarst, past bij het dagdeel, *Later* stelt twee uur uit
-- Inbox om snel iets uit je hoofd te gooien
+- Inbox om snel iets uit je hoofd te gooien, en er een **taak in stapjes** van maken
+  (acht recepten, timer, *Te groot*, *Ander moment*)
+- **Week**: per dag wat je deed, je balans en wat opvalt
+- **Avond-check-in**, **energie van vandaag** en een **zware-dag-modus**
+- Tijdens je werktijden laat Kompas je met rust
+- Updates: melding in de app, zelf kiezen voor automatisch of handmatig
 - Rustknop met een ademhalingsbol
 - Nederlands (standaard) en Engels
 - Werkt offline als app op je telefoon (PWA)
 - Al je gegevens blijven op je eigen toestel
 
-Nog niet: weekoverzicht, taken in stapjes, avond-check-in, modules, agenda,
-koppelen met je partner. Die komen in volgende stappen.
+Nog niet: modules, agenda, koppelen met je partner. Die komen in volgende
+stappen.
 
 ## Zelf installeren (Docker)
 
@@ -45,11 +51,32 @@ Open daarna `http://<jouw-server>:8080`. Op je telefoon kies je
 moet de site via **https** bereikbaar zijn (bijvoorbeeld achter een reverse proxy
 zoals Caddy of Nginx Proxy Manager).
 
-Bijwerken:
+Bijwerken doe je zelf met:
 
 ```sh
 git pull && docker compose up -d --build
 ```
+
+### Automatisch bijwerken
+
+Wil je dat je server zelf bijwerkt? Start Kompas dan met het kant-en-klare image
+en [Watchtower](https://containrrr.dev/watchtower/), dat elke nacht om 4:00 kijkt
+of er een nieuwe versie is:
+
+```sh
+docker compose -f docker-compose.auto.yml up -d
+```
+
+In de app zie je onder **Jij → Updates** welke versie je gebruikt, of er een
+nieuwe is, en wat er nieuw is. Met het vinkje *Automatisch bijwerken* kies je of
+je toestel een nieuwe versie meteen neemt, of dat je zelf op *Nu bijwerken* tikt.
+
+## Versies
+
+Wat er per versie voor jou verandert, staat in de app onder **Jij → Wat is er
+nieuw**. De technische geschiedenis staat hier op GitHub, in de
+[pull requests](https://github.com/Mastercontrollerz/Life-Compas/pulls?q=is%3Apr)
+en [releases](https://github.com/Mastercontrollerz/Life-Compas/releases).
 
 ## Ontwikkelen
 
