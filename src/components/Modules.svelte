@@ -11,7 +11,7 @@
     { id: 'hoofd', items: ['taken', 'dagboek', 'hyperfocus', 'pauze'] }
   ];
   // Modules die al werken, met hun scherm.
-  const ready: Record<string, string> = { taken: '#taken' };
+  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>

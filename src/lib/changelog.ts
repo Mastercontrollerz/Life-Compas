@@ -11,6 +11,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-17',
+    items: [
+      { nl: 'Slaap: vul in hoe laat je ging slapen en opstond. Je ziet je week en je gemiddelde. Na korte nachten stelt Kompas \'s avonds vroeg naar bed gaan voor.', en: 'Sleep: log when you went to bed and got up. See your week and your average. After short nights Kompas suggests an early night in the evening.' },
+      { nl: 'Medicatie: zet je medicijnen en tijden erin. Wat nu? herinnert je op tijd en je vinkt het met één tik af.', en: 'Medication: add your medicines and times. What now? reminds you on time and you tick it off with one tap.' },
+      { nl: 'Dagboek: schrijf een paar zinnen en kies hoe je je voelt. Je avond-check-ins staan er ook in.', en: 'Journal: write a few sentences and pick how you feel. Your evening check-ins are in there too.' },
+      { nl: 'Voorbeelddata vult nu ook slaap, medicatie en dagboek.', en: 'Sample data now also fills sleep, medication and journal.' }
+    ]
+  },
+  {
     version: '0.5.0',
     date: '2026-12-17',
     items: [
