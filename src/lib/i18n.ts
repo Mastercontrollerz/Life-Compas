@@ -89,6 +89,13 @@ const nl: Dict = {
   'rest.short': 'Rust',
   'compass.label': 'Kompas met treden deze week: {list}',
   'compass.of': '{n} van 5',
+  'steps.line': 'Elke trede is iets wat je deze week deed. 5 van 5 = vol.',
+  'steps.more': 'Uitleg',
+  'steps.title': 'Wat betekenen de treden?',
+  'steps.p1': 'Elke richting van je kompas heeft 5 treden. Elke keer dat je iets voor die richting doet, komt er een trede bij.',
+  'steps.p2': '0 van 5 betekent: deze week nog niets in die richting. 5 van 5 betekent: die richting is vol deze week.',
+  'steps.p3': 'Elke maandag begint het kompas opnieuw. Het gaat niet om alles vol krijgen, maar om balans: Wat nu? kiest daarom vaak de richting die het laagst staat.',
+
 
   'now.title': 'Wat nu?',
   'now.min': '{n} min',
@@ -398,6 +405,13 @@ const en: Dict = {
   'rest.short': 'Calm',
   'compass.label': 'Compass with steps this week: {list}',
   'compass.of': '{n} of 5',
+  'steps.line': 'Each step is something you did this week. 5 of 5 = full.',
+  'steps.more': 'Explain',
+  'steps.title': 'What do the steps mean?',
+  'steps.p1': 'Each direction of your compass has 5 steps. Every time you do something for that direction, it gets a step.',
+  'steps.p2': '0 of 5 means: nothing in that direction yet this week. 5 of 5 means: that direction is full this week.',
+  'steps.p3': 'Every Monday the compass starts again. It is not about filling everything, but about balance: that is why What now? often picks the lowest direction.',
+
 
   'now.title': 'What now?',
   'now.min': '{n} min',

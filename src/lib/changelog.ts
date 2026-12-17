@@ -16,6 +16,7 @@ export const CHANGELOG: Release[] = [
     items: [
       { nl: 'Takenmodule: al je taken op één plek, open, herhalend en klaar. Te vinden onder Modules.', en: 'Tasks module: all your tasks in one place, open, repeating and done. Find it under Modules.' },
       { nl: 'Herhalende taken: een taak komt elke dag of elke week vanzelf terug.', en: 'Repeating tasks: a task comes back by itself every day or every week.' },
+      { nl: 'Onder het kompas staat nu uitleg over wat 0 tot 5 treden betekent.', en: 'Below the compass there is now an explanation of what 0 to 5 steps mean.' },
       { nl: 'Max 3 vandaag: kies met een ster hooguit drie taken voor vandaag. Wat nu? stelt dan alleen die voor.', en: 'Max 3 today: star at most three tasks for today. What now? then only suggests those.' }
     ]
   },
