@@ -25,6 +25,14 @@
   import Places from './screens/modules/Places.svelte';
   import HabitSeed from './screens/modules/HabitSeed.svelte';
   import Nudge from './screens/modules/Nudge.svelte';
+  import Food from './screens/modules/Food.svelte';
+  import Movement from './screens/modules/Movement.svelte';
+  import House from './screens/modules/House.svelte';
+  import Money from './screens/modules/Money.svelte';
+  import Spots from './screens/modules/Spots.svelte';
+  import Hyperfocus from './screens/modules/Hyperfocus.svelte';
+  import Pause from './screens/modules/Pause.svelte';
+  import GuardAlarm from './components/GuardAlarm.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -62,7 +70,7 @@
     const id = setInterval(() => {
       now = Date.now();
       tickRepeats(now);
-    }, 60_000);
+    }, 15_000);
     return () => {
       removeEventListener('hashchange', onHash);
       clearInterval(id);
@@ -120,6 +128,20 @@
     <HabitSeed {now} />
   {:else if page === 'seintje'}
     <Nudge />
+  {:else if page === 'eten'}
+    <Food {now} />
+  {:else if page === 'bewegen'}
+    <Movement {now} />
+  {:else if page === 'huishouden'}
+    <House {now} />
+  {:else if page === 'geld'}
+    <Money {now} />
+  {:else if page === 'waar'}
+    <Spots />
+  {:else if page === 'hyperfocus'}
+    <Hyperfocus {now} />
+  {:else if page === 'pauze'}
+    <Pause {now} />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}
@@ -141,6 +163,7 @@
 
 <NavBar {tab} onmodules={() => (modules = true)} />
 <Modules bind:open={modules} />
+<GuardAlarm {now} />
 
 <style>
   main {

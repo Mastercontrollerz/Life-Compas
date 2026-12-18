@@ -13,7 +13,7 @@
     { id: 'hoofd', items: ['taken', 'wachtrij', 'overwinningen', 'oppeppers', 'dagboek', 'terugblik', 'hyperfocus', 'pauze'] }
   ];
   // Modules die al werken, met hun scherm.
-  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek', focus: '#focus', terugblik: '#terugblik', ochtend: '#ochtend', wachtkamer: '#wachtkamer', samen: '#samen', plekjes: '#plekjes', gewoonte: '#gewoonte', seintje: '#seintje' };
+  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek', focus: '#focus', terugblik: '#terugblik', ochtend: '#ochtend', wachtkamer: '#wachtkamer', samen: '#samen', plekjes: '#plekjes', gewoonte: '#gewoonte', seintje: '#seintje', eten: '#eten', bewegen: '#bewegen', huishouden: '#huishouden', geld: '#geld', 'waar-ligt-het': '#waar', hyperfocus: '#hyperfocus', pauze: '#pauze' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>

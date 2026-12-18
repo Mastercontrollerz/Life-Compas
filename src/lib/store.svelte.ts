@@ -4,6 +4,7 @@ import { SUGGESTIONS } from './suggestions';
 import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
+import { DEFAULT_CHORES, monthKey, type Bill, type Chore, type FoodDay, type Meal, type Move, type Spot } from './modules/home';
 import { toggleHabitDay, type Habit, type Nudge, type Place, type TogetherItem, type Wait } from './modules/extra';
 import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
 import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
@@ -84,6 +85,17 @@ interface Saved {
   nudges: Nudge[];
   /** Dag (YYYY-MM-DD) waarop de ochtendstart al gezien is. */
   morningSeen: string;
+  /** Eten per dag (YYYY-MM-DD). */
+  food: Record<string, FoodDay>;
+  moves: Move[];
+  /** Klusjes; null = de standaardlijst (nog niet aangepast). */
+  chores: Chore[] | null;
+  bills: Bill[];
+  spots: Spot[];
+  /** Pauze: Kompas stelt niets voor tot dit moment. */
+  pause: number | null;
+  /** Hyperfocus-wacht: wekker tot dit moment. */
+  guard: { until: number; minutes: number } | null;
   settings: {
     theme: Theme;
     lang: Lang;
@@ -126,6 +138,13 @@ function fresh(): Saved {
     habit: null,
     nudges: [],
     morningSeen: '',
+    food: {},
+    moves: [],
+    chores: null,
+    bills: [],
+    spots: [],
+    pause: null,
+    guard: null,
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -166,6 +185,13 @@ function load(): Saved {
       habit: s.habit ?? null,
       nudges: Array.isArray(s.nudges) ? s.nudges : [],
       morningSeen: s.morningSeen ?? '',
+      food: s.food ?? {},
+      moves: Array.isArray(s.moves) ? s.moves : [],
+      chores: Array.isArray(s.chores) ? s.chores : null,
+      bills: Array.isArray(s.bills) ? s.bills : [],
+      spots: Array.isArray(s.spots) ? s.spots : [],
+      pause: typeof s.pause === 'number' ? s.pause : null,
+      guard: s.guard ?? null,
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -308,6 +334,29 @@ export function fillDemo(now = Date.now()) {
   if (!app.nudges.length) {
     app.nudges = [{ id: newId(), who: 'Sam', what: nl ? 'Belastingformulier invullen' : 'Fill in the tax form', when: '10:00', at: now - 3_600_000 }];
   }
+  const k = dayKey(now);
+  if (!app.food[k]) app.food = { ...app.food, [k]: { meals: new Date(now).getHours() >= 9 ? ['ontbijt'] : [], water: 2 } };
+  if (!app.moves.length) {
+    app.moves = [
+      { at: addDays(dayStartOf(now), -2) + 17 * 3_600_000, minutes: 20, what: nl ? 'Fietsen' : 'Cycling' },
+      { at: addDays(dayStartOf(now), -1) + 12 * 3_600_000, minutes: 10, what: nl ? 'Rondje om het blok' : 'Walk around the block' }
+    ];
+  }
+  if (!app.chores) {
+    app.chores = DEFAULT_CHORES[app.settings.lang].map(([title, every], i) => ({ id: `std-${i}`, title, every, last: addDays(dayStartOf(now), -[1, 3, 6, 2, 9, 5][i]) + 10 * 3_600_000 }));
+  }
+  if (!app.bills.length) {
+    const day = new Date(now).getDate();
+    app.bills = (nl ? [['Huur', 1, 850], ['Energie', Math.min(28, day + 2), 120], ['Internet en gsm', 25, 55]] : [['Rent', 1, 850], ['Energy', Math.min(28, day + 2), 120], ['Internet and phone', 25, 55]]).map(
+      ([title, d, amount]) => ({ id: newId(), title: title as string, day: d as number, amount: amount as number, paid: (d as number) < day ? [monthKey(now)] : [] })
+    );
+  }
+  if (!app.spots.length) {
+    app.spots = (nl
+      ? [['Paspoort', 'Bureau, bovenste la'], ['Reservesleutel', 'Bij de buren (nr. 12)'], ['Garantiebewijzen', 'Blauwe map in de kast']]
+      : [['Passport', 'Desk, top drawer'], ['Spare key', 'With the neighbours (no. 12)'], ['Warranties', 'Blue folder in the cupboard']]
+    ).map(([thing, where]) => ({ id: newId(), thing, where, at: now }));
+  }
   if (!app.thoughts.length) {
     app.thoughts = (nl ? ['Cadeau voor mama opzoeken', 'Fietsband oppompen'] : ['Look up a present for mum', 'Pump up the bike tyre']).map((text, i) => ({ id: newId(), text, at: now - (i + 1) * 3_600_000 }));
   }
@@ -349,6 +398,13 @@ export function resetAll() {
   app.habit = f.habit;
   app.nudges = f.nudges;
   app.morningSeen = f.morningSeen;
+  app.food = f.food;
+  app.moves = f.moves;
+  app.chores = f.chores;
+  app.bills = f.bills;
+  app.spots = f.spots;
+  app.pause = f.pause;
+  app.guard = f.guard;
   app.settings = keep;
   save();
 }
@@ -655,5 +711,105 @@ export function doneNudge(id: string) {
 
 export function removeNudge(id: string) {
   app.nudges = app.nudges.filter((x) => x.id !== id);
+  save();
+}
+
+// ---- Eten, bewegen, huishouden, geld, waar ligt het, pauze, hyperfocus ----
+
+export function toggleMeal(meal: Meal, key = today()) {
+  const d = app.food[key] ?? { meals: [], water: 0 };
+  const meals = d.meals.includes(meal) ? d.meals.filter((m) => m !== meal) : [...d.meals, meal];
+  app.food = { ...app.food, [key]: { ...d, meals } };
+  // Oude dagen opruimen: 60 dagen bewaren.
+  const keys = Object.keys(app.food).sort();
+  if (keys.length > 60) for (const k of keys.slice(0, keys.length - 60)) delete app.food[k];
+  save();
+}
+
+export function addWater(delta: number, key = today()) {
+  const d = app.food[key] ?? { meals: [], water: 0 };
+  app.food = { ...app.food, [key]: { ...d, water: Math.max(0, Math.min(20, d.water + delta)) } };
+  save();
+}
+
+export function addMove(what: string, minutes: number, now = Date.now()) {
+  if (!what.trim() || !(minutes > 0)) return;
+  app.moves = [...app.moves.filter((m) => now - m.at < 60 * 86_400_000), { at: now, minutes: Math.min(300, Math.round(minutes)), what: what.trim() }];
+  app.engine = markDone(app.engine, { id: `beweeg:${now}`, dir: 'zelfzorg', minutes, title: what.trim() }, now);
+  save();
+}
+
+export function choreList(): Chore[] {
+  if (app.chores) return app.chores;
+  return DEFAULT_CHORES[app.settings.lang].map(([title, every], i) => ({ id: `std-${i}`, title, every }));
+}
+
+export function doneChore(id: string, now = Date.now()) {
+  const list = choreList();
+  const c = list.find((x) => x.id === id);
+  if (!c) return;
+  app.chores = list.map((x) => (x.id === id ? { ...x, last: now } : x));
+  app.engine = markDone(app.engine, { id: `klus:${id}`, dir: 'werk', minutes: 15, title: c.title }, now);
+  save();
+}
+
+export function markChore(id: string, now = Date.now()) {
+  app.chores = choreList().map((x) => (x.id === id ? { ...x, last: now } : x));
+  save();
+}
+
+export function addChore(title: string, every: number) {
+  if (!title.trim()) return;
+  app.chores = [...choreList(), { id: newId(), title: title.trim(), every: Math.max(1, Math.min(90, Math.round(every) || 7)) }];
+  save();
+}
+
+export function removeChore(id: string) {
+  app.chores = choreList().filter((x) => x.id !== id);
+  save();
+}
+
+export function addBill(title: string, day: number, amount?: number) {
+  if (!title.trim()) return;
+  const d = Math.max(1, Math.min(31, Math.round(day) || 1));
+  app.bills = [...app.bills, { id: newId(), title: title.trim(), day: d, ...(amount && amount > 0 ? { amount } : {}), paid: [] }];
+  save();
+}
+
+export function togglePaid(id: string, now = Date.now()) {
+  const m = monthKey(now);
+  app.bills = app.bills.map((b) => (b.id === id ? { ...b, paid: b.paid.includes(m) ? b.paid.filter((x) => x !== m) : [...b.paid, m].slice(-24) } : b));
+  save();
+}
+
+export function removeBill(id: string) {
+  app.bills = app.bills.filter((b) => b.id !== id);
+  save();
+}
+
+export function saveSpot(thing: string, where: string, id?: string) {
+  if (!thing.trim() || !where.trim()) return;
+  const spot = { id: id ?? newId(), thing: thing.trim(), where: where.trim(), at: Date.now() };
+  app.spots = id ? app.spots.map((x) => (x.id === id ? spot : x)) : [...app.spots, spot];
+  save();
+}
+
+export function removeSpot(id: string) {
+  app.spots = app.spots.filter((x) => x.id !== id);
+  save();
+}
+
+export function setPause(until: number | null) {
+  app.pause = until;
+  save();
+}
+
+export function startGuard(minutes: number) {
+  app.guard = { until: Date.now() + minutes * 60_000, minutes };
+  save();
+}
+
+export function stopGuard() {
+  app.guard = null;
   save();
 }

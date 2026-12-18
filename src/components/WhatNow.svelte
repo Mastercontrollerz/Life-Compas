@@ -4,7 +4,8 @@
   import { atWork, dayKey, dayStart, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
   import { medCandidates } from '../lib/modules/meds';
   import { shortOnSleep } from '../lib/modules/sleep';
-  import { boostList, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
+  import { boostList, choreList, markChore, setPause, toggleMeal, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
+  import { billCandidate, choreCandidate, foodCandidate, paused, type Meal } from '../lib/modules/home';
   import { habitCandidate, placeCandidate, togetherCandidate, waitMinutes } from '../lib/modules/extra';
   import { locale } from '../lib/i18n';
   import { boostCandidate, overloaded } from '../lib/modules/small';
@@ -29,6 +30,7 @@
   let key = $derived(dayKey(now));
   let full = $derived(overloaded(app.senses, now));
   let waitLeft = $derived(waitMinutes(app.wait, now));
+  let isPaused = $derived(paused(app.pause, now));
   let rough = $derived(!!app.rough[key] || full);
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
 
@@ -45,6 +47,12 @@
     if (place) list.push({ ...place, title: t('places.go', { name: place.title! }) });
     const habit = habitCandidate(app.habit, nowTs);
     if (habit) list.push(habit);
+    const food = foodCandidate(app.food[k], nowTs);
+    if (food) list.push({ ...food, title: t('food.sug', { meal: t(`food.${food.id.slice(5)}`).toLowerCase() }) });
+    const chore = choreCandidate(choreList(), nowTs);
+    if (chore) list.push(chore);
+    const bill = billCandidate(app.bills, nowTs);
+    if (bill) list.push(bill);
     if (shortOnSleep(app.sleep, nowTs)) {
       list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
     }
@@ -101,6 +109,11 @@
       refresh();
       return;
     }
+    // Een rekening betaal je zelf; Kompas opent je lijstje.
+    if (current?.suggestion.id.startsWith('rekening:')) {
+      location.hash = '#geld';
+      return;
+    }
     // Een stapje van een taak doe je op het taakscherm, met timer.
     if (current?.suggestion.taskId) {
       location.hash = `#taak-${current.suggestion.taskId}`;
@@ -116,6 +129,8 @@
     save();
     if (id === 'gewoonte') tickHabit();
     if (id.startsWith('samen:')) markTogether(id.slice(6));
+    if (id.startsWith('klus:')) markChore(id.slice(5));
+    if (id.startsWith('eten:')) toggleMeal(id.slice(5) as Meal);
     mode = 'done';
   }
 
@@ -143,6 +158,9 @@
     if (c.id.startsWith('samen:')) return t('together.why');
     if (c.id.startsWith('plek:')) return t('places.why');
     if (c.id === 'gewoonte') return t('habit.why');
+    if (c.id.startsWith('eten:')) return t('food.why', { meal: t(`food.${c.id.slice(5)}`).toLowerCase() });
+    if (c.id.startsWith('klus:')) return t('house.why');
+    if (c.id.startsWith('rekening:')) return t('money.why');
     const own = c.taskId ? '' : t(`sug.${c.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
     return `${rule} ${own}`.trim();
@@ -150,6 +168,12 @@
 </script>
 
 <section class="card" aria-label={t('now.title')} aria-live="polite">
+  {#if isPaused}
+    <div class="calm">
+      <p><b>{t('pause.card')}</b></p>
+      <button class="pill" onclick={() => setPause(null)}>{t('pause.resume')}</button>
+    </div>
+  {:else}
   {#if waitLeft !== null && app.wait}
     <div class="calm">
       <p>{t('wait.banner', { what: app.wait.label ?? t('wait.banner.what'), time: new Date(app.wait.until).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' }), n: waitLeft })}</p>
@@ -209,6 +233,7 @@
       </p>
       <button class="big neutral" onclick={again}>{t('now.again')}</button>
     {/if}
+  {/if}
   {/if}
 </section>
 

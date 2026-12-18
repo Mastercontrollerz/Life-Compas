@@ -11,6 +11,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Eten: maaltijden en glazen water aftikken. Vergat je je lunch, dan stelt Wat nu? iets kleins voor.', en: 'Food: tick off meals and glasses of water. Forgot lunch? What now? suggests something small.' },
+      { nl: 'Bewegen: snelle beweegmomenten en je minuten per week.', en: 'Movement: quick moments to move and your minutes per week.' },
+      { nl: 'Huishouden: klusjes met een eigen ritme. Wat aan de beurt is, komt in Wat nu?.', en: 'Household: chores with their own rhythm. What is due shows up in What now?.' },
+      { nl: 'Geld: je vaste rekeningen met een herinnering voor de vervaldag. Kompas kijkt niet in je bank.', en: 'Money: your regular bills with a reminder before the due date. Kompas does not look in your bank.' },
+      { nl: 'Waar ligt het?: schrijf op waar je belangrijke spullen bewaart, en zoek ze terug.', en: 'Where is it?: write down where you keep important things, and find them again.' },
+      { nl: 'Hyperfocus-wacht: een wekker die je overal in de app even terugroept.', en: 'Hyperfocus guard: an alarm that calls you back from anywhere in the app.' },
+      { nl: 'Pauze: laat Kompas een uur, een dag of een week rusten.', en: 'Pause: let Kompas rest for an hour, a day or a week.' }
+    ]
+  },
+  {
     version: '0.9.0',
     date: '2026-12-18',
     items: [
