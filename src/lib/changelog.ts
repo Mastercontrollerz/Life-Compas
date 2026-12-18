@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Je eigen menu: tik bij Modules op "Aanpassen" en zet uit wat je niet gebruikt. Uitgezette modules geven ook geen voorstellen meer, maar blijven vindbaar onderaan.', en: 'Your own menu: tap "Customise" in Modules and switch off what you do not use. Switched-off modules stop making suggestions, but stay findable at the bottom.' },
+      { nl: 'Rustige weergave (bij Jij): zachtere kleuren, geen beweging en op Vandaag alleen het kompas en Wat nu?.', en: 'Calm view (under You): softer colours, no motion and only the compass and What now? on Today.' },
+      { nl: 'Meldingen (bij Jij) voor medicatie, vertrekken, de hyperfocus-wekker en voorstellen van je partner.', en: 'Notifications (under You) for medication, leaving, the hyperfocus alarm and proposals from your partner.' }
+    ]
+  },
+  {
     version: '0.13.0',
     date: '2026-12-18',
     items: [

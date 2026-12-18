@@ -113,3 +113,22 @@ button {
     transition: none !important;
   }
 }
+
+/* Rustige weergave: zachtere kleuren en geen beweging. */
+:root[data-calm] *,
+:root[data-calm] *::before,
+:root[data-calm] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+:root[data-calm] svg,
+:root[data-calm] .tile,
+:root[data-calm] .pill,
+:root[data-calm] .big {
+  filter: saturate(0.55);
+}
+/* De ademhalingsbol blijft bewegen: die is net bedoeld om rustig te worden. */
+:root[data-calm] .ball {
+  transition: transform 4s ease-in-out !important;
+}

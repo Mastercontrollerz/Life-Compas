@@ -139,6 +139,12 @@ interface Saved {
     lastCheck?: number;
     /** Laatste versie waarvan de gebruiker "Wat is er nieuw" heeft gezien. */
     seenVersion?: string;
+    /** Eigen menu: modules die uit staan (ze blijven vindbaar onder "Uitgezet"). */
+    hidden?: string[];
+    /** Rustige weergave: minder kleur en beweging, alleen het belangrijkste op Vandaag. */
+    calm?: boolean;
+    /** Meldingen voor medicatie, vertrek, hyperfocus en partner. */
+    notify?: boolean;
   };
 }
 
@@ -1081,5 +1087,20 @@ export function addTrip(trip: Omit<Trip, 'id'>) {
 
 export function removeTrip(id: string) {
   app.trips = app.trips.filter((x) => x.id !== id);
+  save();
+}
+
+// ---- Eigen menu ----
+
+/** Staat deze module aan? (Standaard staat alles aan.) */
+export function modOn(id: string): boolean {
+  return !app.settings.hidden?.includes(id);
+}
+
+export function setModule(id: string, on: boolean) {
+  const hidden = new Set(app.settings.hidden ?? []);
+  if (on) hidden.delete(id);
+  else hidden.add(id);
+  app.settings.hidden = [...hidden];
   save();
 }

@@ -1,8 +1,12 @@
 <script lang="ts">
   import Sheet from './Sheet.svelte';
-  import { t } from '../lib/store.svelte';
+  import { app, modOn, setModule, t } from '../lib/store.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();
+  let editing = $state(false);
+  $effect(() => {
+    if (!open) editing = false;
+  });
 
   // Groepen uit het ontwerp. De modules zelf komen in latere stappen.
   const groups = [
@@ -17,11 +21,23 @@
 </script>
 
 <Sheet bind:open title={t('modules.title')}>
+  <div class="bar">
+    <p class="hint">{editing ? t('modules.edit.hint') : ''}</p>
+    <button class="pill" aria-pressed={editing} onclick={() => (editing = !editing)}>{editing ? t('modules.edit.done') : t('modules.edit')}</button>
+  </div>
   {#each groups as g (g.id)}
+    {@const shown = editing ? g.items : g.items.filter((m) => modOn(m))}
+    {#if shown.length}
     <h3>{t(`modules.${g.id}`)}</h3>
     <div class="tiles">
-      {#each g.items as m (m)}
-        {#if ready[m]}
+      {#each shown as m (m)}
+        {#if editing}
+          {@const on = modOn(m)}
+          <button class="tile toggle" class:on aria-pressed={on} onclick={() => setModule(m, !on)}>
+            <span>{t(`mod.${m}`)}</span>
+            <small>{on ? t('modules.on') : t('modules.off')}</small>
+          </button>
+        {:else if ready[m]}
           <a class="tile on" href={ready[m]} onclick={() => (open = false)}>
             <span>{t(`mod.${m}`)}</span>
             <small>{t('mod.open')}</small>
@@ -34,10 +50,59 @@
         {/if}
       {/each}
     </div>
+    {/if}
   {/each}
+  {#if !editing && app.settings.hidden?.length}
+    <h3>{t('modules.hidden')}</h3>
+    <div class="hidden-list">
+      {#each groups.flatMap((g) => g.items).filter((m) => !modOn(m)) as m (m)}
+        <a class="pill" href={ready[m]} onclick={() => (open = false)}>{t(`mod.${m}`)}</a>
+      {/each}
+    </div>
+  {/if}
 </Sheet>
 
 <style>
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .bar .hint {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .bar .pill {
+    flex: none;
+  }
+  .toggle {
+    border: 1.5px dashed var(--muted);
+    color: var(--muted);
+    text-align: left;
+    font: inherit;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .toggle.on {
+    border: 1.5px solid var(--zelfzorg);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .hidden-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hidden-list .pill {
+    display: inline-grid;
+    place-items: center;
+    padding: 0 16px;
+    text-decoration: none;
+    color: var(--muted);
+  }
   h3 {
     margin: 16px 0 8px;
     font-size: 14px;

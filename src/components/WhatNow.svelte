@@ -12,7 +12,7 @@
   import { locale } from '../lib/i18n';
   import { boostCandidate, overloaded } from '../lib/modules/small';
   import { setRough } from '../lib/store.svelte';
-  import { app, save, t, dirName } from '../lib/store.svelte';
+  import { app, modOn, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
   import { nextTrip, wazeLink } from '../lib/trip';
 
@@ -40,7 +40,7 @@
   let calBusy = $derived(workAnyway ? null : busyNow(app.calEvents, now));
   // Vertrekseintje: een half uur op voorhand.
   let trip = $derived.by(() => {
-    const n = nextTrip(app.trips, now);
+    const n = modOn('vertrek') ? nextTrip(app.trips, now) : null;
     return n && n.minutes <= 30 ? n : null;
   });
   const hm = (ts: number) => new Date(ts).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' });
@@ -49,26 +49,27 @@
   function extras(): Candidate[] {
     const nowTs = Date.now();
     const k = dayKey(nowTs);
-    const list = [...medCandidates(app.meds, app.medLog, k, nowTs), ...taskCandidates(app.tasks, k)];
-    const boost = boostCandidate(boostList(), app.energy[k], !!app.rough[k], Math.floor(dayStart(nowTs) / 86_400_000));
+    // Modules die je uitzette, geven ook geen voorstellen.
+    const list = [...(modOn('medicatie') ? medCandidates(app.meds, app.medLog, k, nowTs) : []), ...(modOn('taken') ? taskCandidates(app.tasks, k) : [])];
+    const boost = modOn('oppeppers') ? boostCandidate(boostList(), app.energy[k], !!app.rough[k], Math.floor(dayStart(nowTs) / 86_400_000)) : null;
     if (boost) list.push(boost);
-    const together = togetherCandidate(app.together, nowTs);
+    const together = modOn('samen') ? togetherCandidate(app.together, nowTs) : null;
     if (together) list.push(together);
-    const place = placeCandidate(app.places, !!app.rough[k] || overloaded(app.senses, nowTs), Math.floor(dayStart(nowTs) / 86_400_000));
+    const place = modOn('plekjes') ? placeCandidate(app.places, !!app.rough[k] || overloaded(app.senses, nowTs), Math.floor(dayStart(nowTs) / 86_400_000)) : null;
     if (place) list.push({ ...place, title: t('places.go', { name: place.title! }) });
-    const habit = habitCandidate(app.habit, nowTs);
+    const habit = modOn('gewoonte') ? habitCandidate(app.habit, nowTs) : null;
     if (habit) list.push(habit);
-    const food = foodCandidate(app.food[k], nowTs);
+    const food = modOn('eten') ? foodCandidate(app.food[k], nowTs) : null;
     if (food) list.push({ ...food, title: t('food.sug', { meal: t(`food.${food.id.slice(5)}`).toLowerCase() }) });
-    const chore = choreCandidate(choreList(), nowTs);
+    const chore = modOn('huishouden') ? choreCandidate(choreList(), nowTs) : null;
     if (chore) list.push(chore);
-    const bill = billCandidate(app.bills, nowTs);
+    const bill = modOn('geld') ? billCandidate(app.bills, nowTs) : null;
     if (bill) list.push(bill);
-    for (const c of peopleCandidates(app.people, nowTs)) {
+    for (const c of modOn('mensen') ? peopleCandidates(app.people, nowTs) : []) {
       const key = c.id.startsWith('jarig:') ? 'people.jarig' : c.id.startsWith('bijna') ? 'people.soon' : 'people.contact';
       list.push({ ...c, title: t(key, { name: c.title! }) });
     }
-    if (shortOnSleep(app.sleep, nowTs)) {
+    if (modOn('slaap') && shortOnSleep(app.sleep, nowTs)) {
       list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
     }
     return list;
@@ -79,7 +80,7 @@
     const w = waitMinutes(app.wait, ts);
     const next = minutesToNext(app.calEvents, ts);
     const c = next ? Math.max(1, next.minutes - 5) : null;
-    const tr = nextTrip(app.trips, ts);
+    const tr = modOn('vertrek') ? nextTrip(app.trips, ts) : null;
     const l = tr ? Math.max(1, tr.minutes) : null;
     const all = [w, c, l].filter((x): x is number => x !== null);
     return all.length ? Math.min(...all) : undefined;
@@ -104,6 +105,7 @@
     void app.wait;
     void app.calEvents;
     void app.trips;
+    void app.settings.hidden;
     void workAnyway;
     untrack(() => {
       skip = [];

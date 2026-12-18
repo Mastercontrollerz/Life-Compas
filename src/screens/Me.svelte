@@ -4,6 +4,23 @@
   import type { Lang } from '../lib/i18n';
   import { CHANGELOG } from '../lib/changelog';
   import { checkGitHub, installUpdate, updates } from '../lib/updates.svelte';
+  import { askPermission, canNotify } from '../lib/notify';
+  import { notifyNow } from '../lib/notify-run';
+
+  let notifyNote = $state('');
+  async function toggleNotify(on: boolean) {
+    notifyNote = '';
+    if (on && !(await askPermission())) {
+      app.settings.notify = false;
+      notifyNote = t('notify.denied');
+      save();
+      return;
+    }
+    app.settings.notify = on;
+    save();
+    // Wat nu al openstaat niet meteen melden.
+    if (on) notifyNow(Date.now(), true);
+  }
 
   let { onlook }: { onlook: () => void } = $props();
   let sure = $state(false);
@@ -73,6 +90,21 @@
       <button role="radio" aria-checked={app.settings.lang === l.id} onclick={() => setLang(l.id)}>{l.label}</button>
     {/each}
   </div>
+</section>
+
+<section>
+  <h2>{t('jij.quiet')}</h2>
+  <label class="switch">
+    <input type="checkbox" checked={!!app.settings.calm} onchange={(e) => { app.settings.calm = e.currentTarget.checked; save(); }} />
+    <span>{t('jij.calm')}</span>
+  </label>
+  <p class="hint">{t('jij.calm.hint')}</p>
+  <label class="switch">
+    <input type="checkbox" checked={!!app.settings.notify} disabled={!canNotify()} onchange={(e) => toggleNotify(e.currentTarget.checked)} />
+    <span>{t('notify.on')}</span>
+  </label>
+  <p class="hint">{notifyNote || (canNotify() ? t('notify.hint') : t('notify.unsupported'))}</p>
+  <p class="hint">{t('jij.menu.hint')}</p>
 </section>
 
 <section>

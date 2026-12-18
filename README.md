@@ -43,6 +43,10 @@ Je kunt altijd *Iets anders* of *Later* kiezen. Kompas duwt nooit te hard.
 | Thuis | Vertrekken (vertrekseintje met rijtijd en Waze-knop, checklist), Huishouden, Geld, Waar ligt het? |
 | Hoofd | Taken, Gedachten-wachtrij, Gelukt (en beloningen), Oppeppers, Dagboek, Zondagse terugblik, Hyperfocus-wacht, Pauze |
 
+Zet bij Modules → **Aanpassen** uit wat je niet gebruikt: je eigen menu. Bij
+Jij vind je de **rustige weergave** en **meldingen** (zolang Kompas open staat
+of op de achtergrond draait).
+
 Veel modules voeden **Wat nu?**: medicatie op tijd, een vergeten maaltijd, een
 klusje dat aan de beurt is, een verjaardag, een samen-moment. Bij een zware dag
 of te veel prikkels stelt Kompas alleen rustige dingen voor.

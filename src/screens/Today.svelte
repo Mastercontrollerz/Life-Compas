@@ -8,7 +8,7 @@
   import type { DirectionId } from '../lib/directions';
   import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
-  import { app, reviewKey, save, session, softRestart, t, welcomeSeen } from '../lib/store.svelte';
+  import { app, modOn, reviewKey, save, session, softRestart, t, welcomeSeen } from '../lib/store.svelte';
   import { AWAY_DAYS } from '../lib/modules/more';
   import { compareVersions } from '../lib/changelog';
 
@@ -83,7 +83,7 @@
   </div>
   <div class="gap"></div>
 {/if}
-{#if daypart(now) === 'ochtend' && new Date(now).getHours() >= 5 && app.morningSeen !== dayKey(now)}
+{#if !app.settings.calm && modOn('ochtend') && daypart(now) === 'ochtend' && new Date(now).getHours() >= 5 && app.morningSeen !== dayKey(now)}
   <a class="evening" href="#ochtend">
     <span>
       <b>{t('morning.open')}</b>
@@ -93,7 +93,7 @@
   </a>
   <div class="gap"></div>
 {/if}
-{#if new Date(now).getDay() === 0 && new Date(now).getHours() >= 16 && !app.reviews[reviewKey(now)]}
+{#if !app.settings.calm && modOn('terugblik') && new Date(now).getDay() === 0 && new Date(now).getHours() >= 16 && !app.reviews[reviewKey(now)]}
   <a class="evening" href="#terugblik">
     <span>
       <b>{t('review.open')}</b>

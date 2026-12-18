@@ -32,6 +32,7 @@
   import Spots from './screens/modules/Spots.svelte';
   import Hyperfocus from './screens/modules/Hyperfocus.svelte';
   import Pause from './screens/modules/Pause.svelte';
+  import { notifyNow } from './lib/notify-run';
   import GuardAlarm from './components/GuardAlarm.svelte';
   import People from './screens/modules/People.svelte';
   import Routines from './screens/modules/Routines.svelte';
@@ -81,7 +82,9 @@
       tickRepeats(now);
       refreshCalendars();
       if (++ticks % 4 === 0) refreshPartner();
+      notifyNow(now);
     }, 15_000);
+    notifyNow(Date.now());
     return () => {
       removeEventListener('hashchange', onHash);
       clearInterval(id);
@@ -105,6 +108,12 @@
 
   $effect(() => {
     document.documentElement.lang = app.settings.lang;
+  });
+
+  // Rustige weergave: minder kleur en beweging.
+  $effect(() => {
+    if (app.settings.calm) document.documentElement.dataset.calm = '';
+    else delete document.documentElement.dataset.calm;
   });
 </script>
 
