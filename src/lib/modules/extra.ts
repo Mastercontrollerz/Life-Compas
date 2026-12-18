@@ -6,6 +6,9 @@ import type { Daypart } from '../suggestions';
 export interface Wait {
   until: number;
   label?: string;
+  /** Afspraak voorbereiden: vragen en wat je meeneemt. */
+  questions?: string;
+  bring?: string;
 }
 export const WAIT_BUFFER = 5;
 export function waitMinutes(w: Wait | null, now: number): number | null {

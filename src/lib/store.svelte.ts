@@ -4,6 +4,7 @@ import { SUGGESTIONS } from './suggestions';
 import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
+import { BACKUP_MARK, makeBackup, readBackup, type Person, type Routine } from './modules/more';
 import { DEFAULT_CHORES, monthKey, type Bill, type Chore, type FoodDay, type Meal, type Move, type Spot } from './modules/home';
 import { toggleHabitDay, type Habit, type Nudge, type Place, type TogetherItem, type Wait } from './modules/extra';
 import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
@@ -17,6 +18,14 @@ export interface Review {
   thanks: string;
   /** Eén ding dat je volgende week anders doet. */
   change: string;
+  at: number;
+}
+
+export interface RelationCheck {
+  /** Hoe gaat het tussen jullie, 1 tot 5. */
+  score: number;
+  thanks: string;
+  more: string;
   at: number;
 }
 
@@ -96,6 +105,16 @@ interface Saved {
   pause: number | null;
   /** Hyperfocus-wacht: wekker tot dit moment. */
   guard: { until: number; minutes: number } | null;
+  people: Person[];
+  routines: Routine[];
+  /** Eigen beloningen om uit te kiezen na een klus. */
+  rewards: string[];
+  /** Relatie-check-in per week (sleutel = maandag). */
+  relation: Record<string, RelationCheck>;
+  /** Laatste keer dat de app open was (voor de zachte herstart). */
+  lastSeen?: number;
+  /** Zachte herstart al getoond voor deze dag. */
+  welcomed?: string;
   settings: {
     theme: Theme;
     lang: Lang;
@@ -145,6 +164,10 @@ function fresh(): Saved {
     spots: [],
     pause: null,
     guard: null,
+    people: [],
+    routines: [],
+    rewards: [],
+    relation: {},
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -192,6 +215,12 @@ function load(): Saved {
       spots: Array.isArray(s.spots) ? s.spots : [],
       pause: typeof s.pause === 'number' ? s.pause : null,
       guard: s.guard ?? null,
+      people: Array.isArray(s.people) ? s.people : [],
+      routines: Array.isArray(s.routines) ? s.routines : [],
+      rewards: Array.isArray(s.rewards) ? s.rewards : [],
+      relation: s.relation ?? {},
+      lastSeen: typeof s.lastSeen === 'number' ? s.lastSeen : undefined,
+      welcomed: s.welcomed,
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -357,6 +386,29 @@ export function fillDemo(now = Date.now()) {
       : [['Passport', 'Desk, top drawer'], ['Spare key', 'With the neighbours (no. 12)'], ['Warranties', 'Blue folder in the cupboard']]
     ).map(([thing, where]) => ({ id: newId(), thing, where, at: now }));
   }
+  if (!app.people.length) {
+    const md = (offset: number) => {
+      const d = new Date(addDays(dayStartOf(now), offset));
+      return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    app.people = [
+      { id: newId(), name: nl ? 'Mama' : 'Mum', birthday: md(4), every: 7, lastContact: addDays(dayStartOf(now), -3) },
+      { id: newId(), name: 'Sam', birthday: md(80), every: 14, lastContact: addDays(dayStartOf(now), -16) },
+      { id: newId(), name: nl ? 'Oma Jet' : 'Grandma Jet', birthday: md(30), every: 21, lastContact: addDays(dayStartOf(now), -5) }
+    ];
+  }
+  if (!app.routines.length) {
+    app.routines = [
+      {
+        id: newId(),
+        title: nl ? 'Ochtendroutine' : 'Morning routine',
+        steps: nl ? ['Glas water', 'Douchen', 'Aankleden', 'Medicatie', 'Ontbijt'] : ['Glass of water', 'Shower', 'Get dressed', 'Medication', 'Breakfast'],
+        done: { [dayKey(now)]: [0] }
+      },
+      { id: newId(), title: nl ? 'Avond afsluiten' : 'Evening wind-down', steps: nl ? ['Tas klaarzetten', 'Gsm aan de lader', 'Tanden poetsen'] : ['Pack your bag', 'Phone on the charger', 'Brush teeth'], done: {} }
+    ];
+  }
+  if (!app.rewards.length) app.rewards = nl ? ['Een aflevering van je serie', 'Iets lekkers', 'Een half uur gamen', 'Een bad nemen'] : ['An episode of your show', 'A treat', 'Half an hour of gaming', 'Take a bath'];
   if (!app.thoughts.length) {
     app.thoughts = (nl ? ['Cadeau voor mama opzoeken', 'Fietsband oppompen'] : ['Look up a present for mum', 'Pump up the bike tyre']).map((text, i) => ({ id: newId(), text, at: now - (i + 1) * 3_600_000 }));
   }
@@ -405,6 +457,10 @@ export function resetAll() {
   app.spots = f.spots;
   app.pause = f.pause;
   app.guard = f.guard;
+  app.people = f.people;
+  app.routines = f.routines;
+  app.rewards = f.rewards;
+  app.relation = f.relation;
   app.settings = keep;
   save();
 }
@@ -454,6 +510,7 @@ export function postponeTask(taskId: string) {
   const task = findTask(taskId);
   if (!task) return;
   app.engine = postpone(app.engine, { id: `task:${taskId}`, dir: task.dir, minutes: 0 }, Date.now());
+  app.tasks = app.tasks.map((x) => (x.id === taskId ? { ...x, moved: (x.moved ?? 0) + 1 } : x));
   save();
 }
 
@@ -813,3 +870,122 @@ export function stopGuard() {
   app.guard = null;
   save();
 }
+
+// ---- Mensen, routines, beloningen, relatie, herstart, back-up ----
+
+export function savePerson(p: Omit<Person, 'id'> & { id?: string }) {
+  if (!p.name.trim()) return;
+  const person: Person = { ...p, id: p.id ?? newId(), name: p.name.trim() };
+  app.people = p.id ? app.people.map((x) => (x.id === p.id ? { ...x, ...person } : x)) : [...app.people, person];
+  save();
+}
+
+export function removePerson(id: string) {
+  app.people = app.people.filter((x) => x.id !== id);
+  save();
+}
+
+/** Contact gehad: telt voor vrienden & familie. */
+export function contacted(id: string, now = Date.now()) {
+  const p = app.people.find((x) => x.id === id);
+  if (!p) return;
+  app.people = app.people.map((x) => (x.id === id ? { ...x, lastContact: now } : x));
+  app.engine = markDone(app.engine, { id: `contact:${id}`, dir: 'vrienden', minutes: 5, title: p.name }, now);
+  save();
+}
+
+export function markContacted(id: string, now = Date.now()) {
+  app.people = app.people.map((x) => (x.id === id ? { ...x, lastContact: now } : x));
+  save();
+}
+
+export function saveRoutine(title: string, steps: string[], id?: string) {
+  const clean = steps.map((x) => x.trim()).filter(Boolean);
+  if (!title.trim() || !clean.length) return;
+  if (id) app.routines = app.routines.map((r) => (r.id === id ? { ...r, title: title.trim(), steps: clean, done: {} } : r));
+  else app.routines = [...app.routines, { id: newId(), title: title.trim(), steps: clean, done: {} }];
+  save();
+}
+
+export function removeRoutine(id: string) {
+  app.routines = app.routines.filter((r) => r.id !== id);
+  save();
+}
+
+export function toggleRoutineStep(id: string, i: number, key = today()) {
+  app.routines = app.routines.map((r) => {
+    if (r.id !== id) return r;
+    const day = r.done[key] ?? [];
+    const next = day.includes(i) ? day.filter((x) => x !== i) : [...day, i];
+    // Alleen de laatste 14 dagen bewaren.
+    const keep = Object.fromEntries(Object.entries({ ...r.done, [key]: next }).sort(([a], [b]) => b.localeCompare(a)).slice(0, 14));
+    return { ...r, done: keep };
+  });
+  const r = app.routines.find((x) => x.id === id);
+  if (r && (r.done[key]?.length ?? 0) === r.steps.length) {
+    app.engine = markDone(app.engine, { id: `routine:${id}`, dir: 'zelfzorg', minutes: 5, title: r.title }, Date.now());
+  }
+  save();
+}
+
+export function setRewards(list: string[]) {
+  app.rewards = list.map((x) => x.trim()).filter(Boolean);
+  save();
+}
+
+export function saveRelation(key: string, r: Omit<RelationCheck, 'at'>) {
+  app.relation = { ...app.relation, [key]: { ...r, at: Date.now() } };
+  save();
+}
+
+export function setWhy(taskId: string, why: string) {
+  app.tasks = app.tasks.map((x) => (x.id === taskId ? { ...x, why: why.trim() || undefined } : x));
+  save();
+}
+
+export function updateWait(p: { questions?: string; bring?: string }) {
+  if (!app.wait) return;
+  app.wait = { ...app.wait, ...p };
+  save();
+}
+
+/** Zachte herstart: oude uitstel-lijstjes en sterren weg, geen inhaalwerk. */
+export function softRestart(now = Date.now()) {
+  app.engine = { ...app.engine, postponed: {} };
+  app.tasks = app.tasks.map((x) => ({ ...x, today: undefined, moved: 0 }));
+  app.welcomed = dayKey(now);
+  save();
+}
+
+export function welcomeSeen(now = Date.now()) {
+  app.welcomed = dayKey(now);
+  save();
+}
+
+/** Bijhouden wanneer de app open was. Geeft de vorige keer terug. */
+/** Alleen voor deze sessie: hoeveel dagen je weg was. */
+export const session = $state({ away: 0 });
+
+export function touchSeen(now = Date.now()): number | undefined {
+  const prev = app.lastSeen;
+  app.lastSeen = now;
+  save();
+  return prev;
+}
+
+export function exportBackup(now = Date.now()): string {
+  return JSON.stringify(makeBackup(app, __APP_VERSION__, now), null, 1);
+}
+
+/** Zet een back-up terug. Geeft false als het bestand geen Kompas-back-up is. */
+export function importBackup(text: string): boolean {
+  const b = readBackup(text);
+  if (!b) return false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(b.data));
+  } catch {
+    return false;
+  }
+  return true;
+}
+export { BACKUP_MARK };

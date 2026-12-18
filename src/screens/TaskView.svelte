@@ -2,6 +2,7 @@
   import ParkThought from '../components/ParkThought.svelte';
   import { DIRECTIONS, type DirectionId } from '../lib/directions';
   import { currentStep, doneCount, isFinished, recipeName, type Repeat } from '../lib/tasks';
+  import { POSTPONE_LIMIT } from '../lib/modules/more';
   import {
     addStep,
     app,
@@ -13,7 +14,8 @@
     addWin,
     splitStep,
     t,
-    updateTask
+    updateTask,
+    setWhy
   } from '../lib/store.svelte';
 
   let { id }: { id: string } = $props();
@@ -42,6 +44,9 @@
   let newTitle = $state('');
   let newMin = $state(5);
   let sure = $state(false);
+  let reward = $state<string | null>(null);
+  let whyDraft = $state('');
+  let whyOpen = $state(false);
 
   $effect(() => {
     if (endsAt === null) return;
@@ -152,11 +157,25 @@
       <section class="card">
         <p class="kicker">{t('task.finished')}</p>
         <p class="title">{t('task.finished.text')}</p>
+        {#if app.rewards.length}
+          {#if reward}
+            <p class="reward" role="status">{t('reward.now', { item: reward })}</p>
+          {:else}
+            <p class="muted">{t('reward.pick')}</p>
+            <div class="rewards">
+              {#each app.rewards as r (r)}<button class="pill" onclick={() => (reward = r)}>{r}</button>{/each}
+            </div>
+          {/if}
+        {/if}
       </section>
     {:else if cur}
       <section class="card" aria-label={t('task.stepOf', { i: curIndex + 1, n })} aria-live="polite">
         <p class="kicker">{t('task.stepOf', { i: curIndex + 1, n })}</p>
         <p class="title">{cur.title}</p>
+        {#if task.why}<p class="why">{t('why.show', { why: task.why })}</p>{/if}
+        {#if (task.moved ?? 0) >= POSTPONE_LIMIT && endsAt === null && !splitting}
+          <p class="limit">{t('limit.text', { n: task.moved ?? 0 })}</p>
+        {/if}
         {#if splitting}
           <form onsubmit={saveSplit}>
             <p class="muted">{t('task.split.hint')}</p>
@@ -228,6 +247,17 @@
       <button class="dashed" onclick={() => (adding = true)}>{t('task.add')}</button>
     {/if}
 
+    <h2>{t('why.title')}</h2>
+    {#if whyOpen}
+      <form class="whyform" onsubmit={(e) => { e.preventDefault(); setWhy(task.id, whyDraft); whyOpen = false; }}>
+        <label class="sr-only" for="why-in">{t('why.title')}</label>
+        <input id="why-in" bind:value={whyDraft} placeholder={t('why.ph')} />
+        <button class="pill" type="submit">{t('why.save')}</button>
+      </form>
+    {:else}
+      <button class="dashed" onclick={() => { whyDraft = task.why ?? ''; whyOpen = true; }}>{task.why ? `“${task.why}”` : t('why.add')}</button>
+    {/if}
+
     <h2 id="rep-h">{t('repeat.title')}</h2>
     <div class="dirs" role="radiogroup" aria-labelledby="rep-h">
       {#each repeats as r (r ?? 'none')}
@@ -247,6 +277,39 @@
 {/if}
 
 <style>
+  .why {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .limit {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--chip);
+    font-size: 14px;
+  }
+  .reward {
+    margin: 12px 0 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .rewards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .whyform {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .whyform input {
+    flex: 1;
+    min-width: 0;
+  }
   .two {
     display: block;
     width: 100%;

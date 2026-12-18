@@ -6,14 +6,14 @@
 
   // Groepen uit het ontwerp. De modules zelf komen in latere stappen.
   const groups = [
-    { id: 'dag', items: ['ochtend', 'wachtkamer', 'gewoonte', 'plekjes'] },
-    { id: 'samen', items: ['samen', 'focus', 'seintje'] },
+    { id: 'dag', items: ['ochtend', 'routines', 'wachtkamer', 'gewoonte', 'plekjes'] },
+    { id: 'samen', items: ['mensen', 'samen', 'relatie', 'focus', 'seintje'] },
     { id: 'lichaam', items: ['slaap', 'eten', 'medicatie', 'bewegen'] },
     { id: 'thuis', items: ['vertrek', 'huishouden', 'geld', 'waar-ligt-het'] },
     { id: 'hoofd', items: ['taken', 'wachtrij', 'overwinningen', 'oppeppers', 'dagboek', 'terugblik', 'hyperfocus', 'pauze'] }
   ];
   // Modules die al werken, met hun scherm.
-  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek', focus: '#focus', terugblik: '#terugblik', ochtend: '#ochtend', wachtkamer: '#wachtkamer', samen: '#samen', plekjes: '#plekjes', gewoonte: '#gewoonte', seintje: '#seintje', eten: '#eten', bewegen: '#bewegen', huishouden: '#huishouden', geld: '#geld', 'waar-ligt-het': '#waar', hyperfocus: '#hyperfocus', pauze: '#pauze' };
+  const ready: Record<string, string> = { taken: '#taken', slaap: '#slaap', medicatie: '#medicatie', dagboek: '#dagboek', wachtrij: '#wachtrij', overwinningen: '#overwinningen', oppeppers: '#oppeppers', vertrek: '#vertrek', focus: '#focus', terugblik: '#terugblik', ochtend: '#ochtend', wachtkamer: '#wachtkamer', samen: '#samen', plekjes: '#plekjes', gewoonte: '#gewoonte', seintje: '#seintje', eten: '#eten', bewegen: '#bewegen', huishouden: '#huishouden', geld: '#geld', 'waar-ligt-het': '#waar', hyperfocus: '#hyperfocus', pauze: '#pauze', mensen: '#mensen', routines: '#routines', relatie: '#relatie' };
 </script>
 
 <Sheet bind:open title={t('modules.title')}>

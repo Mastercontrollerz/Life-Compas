@@ -8,7 +8,8 @@
   import type { DirectionId } from '../lib/directions';
   import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
-  import { app, reviewKey, save, t } from '../lib/store.svelte';
+  import { app, reviewKey, save, session, softRestart, t, welcomeSeen } from '../lib/store.svelte';
+  import { AWAY_DAYS } from '../lib/modules/more';
   import { compareVersions } from '../lib/changelog';
 
   let { now }: { now: number } = $props();
@@ -69,6 +70,19 @@
   </a>
   <div class="gap"></div>
 {/if}
+{#if session.away >= AWAY_DAYS && app.welcomed !== dayKey(now)}
+  <div class="evening welcome">
+    <span>
+      <b>{t('welcome.title')}</b>
+      <small>{t('welcome.text', { n: session.away })}</small>
+      <span class="wbtns">
+        <button class="go" onclick={() => softRestart()}>{t('welcome.fresh')}</button>
+        <button class="go ghost" onclick={() => welcomeSeen()}>{t('welcome.keep')}</button>
+      </span>
+    </span>
+  </div>
+  <div class="gap"></div>
+{/if}
 {#if daypart(now) === 'ochtend' && new Date(now).getHours() >= 5 && app.morningSeen !== dayKey(now)}
   <a class="evening" href="#ochtend">
     <span>
@@ -95,6 +109,22 @@
 <Rest bind:open={rest} />
 
 <style>
+  .wbtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ghost {
+    background: var(--chip) !important;
+    color: var(--ink) !important;
+  }
+  .welcome > span {
+    display: block;
+  }
+  .welcome .go {
+    border: 0;
+  }
   header {
     display: flex;
     justify-content: space-between;

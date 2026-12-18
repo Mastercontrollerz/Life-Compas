@@ -4,7 +4,8 @@
   import { atWork, dayKey, dayStart, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
   import { medCandidates } from '../lib/modules/meds';
   import { shortOnSleep } from '../lib/modules/sleep';
-  import { boostList, choreList, markChore, setPause, toggleMeal, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
+  import { boostList, choreList, markChore, markContacted, setPause, toggleMeal, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
+  import { peopleCandidates } from '../lib/modules/more';
   import { billCandidate, choreCandidate, foodCandidate, paused, type Meal } from '../lib/modules/home';
   import { habitCandidate, placeCandidate, togetherCandidate, waitMinutes } from '../lib/modules/extra';
   import { locale } from '../lib/i18n';
@@ -53,6 +54,10 @@
     if (chore) list.push(chore);
     const bill = billCandidate(app.bills, nowTs);
     if (bill) list.push(bill);
+    for (const c of peopleCandidates(app.people, nowTs)) {
+      const key = c.id.startsWith('jarig:') ? 'people.jarig' : c.id.startsWith('bijna') ? 'people.soon' : 'people.contact';
+      list.push({ ...c, title: t(key, { name: c.title! }) });
+    }
     if (shortOnSleep(app.sleep, nowTs)) {
       list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
     }
@@ -130,6 +135,7 @@
     if (id === 'gewoonte') tickHabit();
     if (id.startsWith('samen:')) markTogether(id.slice(6));
     if (id.startsWith('klus:')) markChore(id.slice(5));
+    if (id.startsWith('contact:') || id.startsWith('jarig:')) markContacted(id.slice(id.indexOf(':') + 1));
     if (id.startsWith('eten:')) toggleMeal(id.slice(5) as Meal);
     mode = 'done';
   }
@@ -160,8 +166,12 @@
     if (c.id === 'gewoonte') return t('habit.why');
     if (c.id.startsWith('eten:')) return t('food.why', { meal: t(`food.${c.id.slice(5)}`).toLowerCase() });
     if (c.id.startsWith('klus:')) return t('house.why');
+    if (c.id.startsWith('jarig:')) return t('people.jarig.why');
+    if (c.id.startsWith('bijna-jarig:')) return t('people.soon.why');
+    if (c.id.startsWith('contact:')) return t('people.contact.why');
     if (c.id.startsWith('rekening:')) return t('money.why');
-    const own = c.taskId ? '' : t(`sug.${c.id}.why`);
+    const taskWhy = c.taskId ? app.tasks.find((x) => x.id === c.taskId)?.why : undefined;
+    const own = c.taskId ? (taskWhy ? t('why.show', { why: taskWhy }) : '') : t(`sug.${c.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
     return `${rule} ${own}`.trim();
   });

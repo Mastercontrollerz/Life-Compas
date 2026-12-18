@@ -11,6 +11,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Back-up: download al je gegevens als bestand en zet ze terug, ook op een nieuw toestel (bij Jij).', en: 'Backup: download all your data as a file and restore it, also on a new device (under You).' },
+      { nl: 'Mensen: verjaardagen en een seintje als je iemand al een tijd niet sprak.', en: 'People: birthdays and a nudge when you have not talked to someone for a while.' },
+      { nl: 'Routines: een vaste reeks stapjes om elke dag af te vinken.', en: 'Routines: a fixed row of steps to tick off every day.' },
+      { nl: 'Relatie-check-in: één keer per week even stilstaan bij jullie samen.', en: 'Relationship check-in: once a week, a moment for the two of you.' },
+      { nl: 'Taken: zet erbij waarom je het doet, en na 3 keer verplaatsen vraagt Kompas zacht of het te groot is.', en: 'Tasks: add why you are doing it, and after moving it 3 times Kompas gently asks if it is too big.' },
+      { nl: 'Beloningen: kies er één als je een hele taak af hebt.', en: 'Rewards: pick one when you finish a whole task.' },
+      { nl: 'Wachtkamer: bereid je afspraak voor met vragen en wat je meeneemt.', en: 'Waiting room: prepare your appointment with questions and what to bring.' },
+      { nl: 'Zachte herstart: na een paar dagen weg begroet Kompas je zonder inhaalwerk.', en: 'Soft restart: after a few days away Kompas welcomes you back without catching up.' }
+    ]
+  },
+  {
     version: '0.10.0',
     date: '2026-12-18',
     items: [

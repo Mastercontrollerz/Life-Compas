@@ -3,10 +3,11 @@
   import { addDays, dayStart } from '../../lib/engine';
   import { locale } from '../../lib/i18n';
   import { winsBetween } from '../../lib/modules/small';
-  import { addWin, app, removeWin, t } from '../../lib/store.svelte';
+  import { addWin, app, removeWin, setRewards, t } from '../../lib/store.svelte';
 
   let { now }: { now: number } = $props();
   let text = $state('');
+  let rew = $state('');
   let wins = $derived(winsBetween(app.engine.done, app.wins, dayStart(now), addDays(dayStart(now), 1)));
   const time = (ts: number) => new Date(ts).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' });
 
@@ -39,6 +40,21 @@
         {/each}
       </ul>
     {/if}
+  </section>
+
+  <section class="card">
+    <h2>{t('reward.title')}</h2>
+    <p class="muted" style="margin-top: 0">{t('reward.text')}</p>
+    <ul class="list">
+      {#each app.rewards as r, i (`${i}-${r}`)}
+        <li><span class="tx">{r}</span><button class="pill" onclick={() => setRewards(app.rewards.filter((_, j) => j !== i))}>{t('thought.remove')}</button></li>
+      {/each}
+    </ul>
+    <form class="add" style="margin-top: 8px" onsubmit={(e) => { e.preventDefault(); setRewards([...app.rewards, rew]); rew = ''; }}>
+      <label class="sr-only" for="rw-in">{t('reward.add')}</label>
+      <input id="rw-in" class="in" bind:value={rew} placeholder={t('reward.add')} required />
+      <button type="submit">{t('wins.save')}</button>
+    </form>
   </section>
 
   <form class="card" onsubmit={submit}>

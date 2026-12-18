@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { app, fillDemo, resetAll, save, setProfile, t, type Theme } from '../lib/store.svelte';
+  import { app, exportBackup, fillDemo, importBackup, resetAll, save, setProfile, t, type Theme } from '../lib/store.svelte';
+  import { backupName } from '../lib/modules/more';
   import type { Lang } from '../lib/i18n';
   import { CHANGELOG } from '../lib/changelog';
   import { checkGitHub, installUpdate, updates } from '../lib/updates.svelte';
@@ -7,6 +8,28 @@
   let { onlook }: { onlook: () => void } = $props();
   let sure = $state(false);
   let demoNote = $state('');
+  let backupNote = $state('');
+
+  function download() {
+    const blob = new Blob([exportBackup()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupName(Date.now());
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupNote = t('backup.made');
+  }
+  async function restore(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    const text = await file.text();
+    if (importBackup(text)) location.reload();
+    else backupNote = t('backup.bad');
+  }
 
   const themes: Theme[] = ['auto', 'licht', 'donker'];
   const langs: { id: Lang; label: string }[] = [
@@ -56,6 +79,17 @@
   <h2>{t('jij.day')}</h2>
   <a class="pill wide link" href="#checkin">{t('jij.checkin')}</a>
   <button class="pill wide" onclick={() => setProfile({ onboarded: false })}>{t('jij.intro')}</button>
+</section>
+
+<section>
+  <h2>{t('backup.title')}</h2>
+  <p class="hint">{t('backup.text')}</p>
+  <button class="pill wide" onclick={download}>{t('backup.make')}</button>
+  <label class="pill wide filebtn">
+    {t('backup.restore')}
+    <input type="file" accept="application/json,.json" onchange={restore} />
+  </label>
+  <p class="hint">{backupNote || t('backup.restore.hint')}</p>
 </section>
 
 <section>
@@ -109,6 +143,19 @@
 </section>
 
 <style>
+  .filebtn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .filebtn input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
   h1 {
     font-size: 26px;
     font-weight: 800;

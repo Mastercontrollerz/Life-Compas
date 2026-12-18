@@ -33,6 +33,9 @@
   import Hyperfocus from './screens/modules/Hyperfocus.svelte';
   import Pause from './screens/modules/Pause.svelte';
   import GuardAlarm from './components/GuardAlarm.svelte';
+  import People from './screens/modules/People.svelte';
+  import Routines from './screens/modules/Routines.svelte';
+  import Relation from './screens/modules/Relation.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -142,6 +145,12 @@
     <Hyperfocus {now} />
   {:else if page === 'pauze'}
     <Pause {now} />
+  {:else if page === 'mensen'}
+    <People {now} />
+  {:else if page === 'routines'}
+    <Routines {now} />
+  {:else if page === 'relatie'}
+    <Relation {now} />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}
