@@ -7,6 +7,7 @@ import type { Entry } from './modules/journal';
 import { BACKUP_MARK, makeBackup, readBackup, type Person, type Routine } from './modules/more';
 import type { CalEvent } from './ical';
 import type { PairView, PartnerLink } from './sync';
+import { pruneTrips, type Place as TripPlace, type Trip } from './trip';
 import { DEFAULT_CHORES, monthKey, type Bill, type Chore, type FoodDay, type Meal, type Move, type Spot } from './modules/home';
 import { toggleHabitDay, type Habit, type Nudge, type Place, type TogetherItem, type Wait } from './modules/extra';
 import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
@@ -127,6 +128,9 @@ interface Saved {
   calEvents: CalEvent[];
   calFetched?: number;
   calError?: string;
+  /** Vertrekseintje: je vertrekadres en geplande ritten. */
+  home: TripPlace | null;
+  trips: Trip[];
   settings: {
     theme: Theme;
     lang: Lang;
@@ -184,6 +188,8 @@ function fresh(): Saved {
     pairCache: null,
     cals: [],
     calEvents: [],
+    home: null,
+    trips: [],
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -243,6 +249,8 @@ function load(): Saved {
       calEvents: Array.isArray(s.calEvents) ? s.calEvents : [],
       calFetched: s.calFetched,
       calError: s.calError,
+      home: s.home ?? null,
+      trips: Array.isArray(s.trips) ? pruneTrips(s.trips, Date.now()) : [],
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -437,6 +445,11 @@ export function fillDemo(now = Date.now()) {
   if (!app.wins.some((x) => x.at >= dayStartOf(now))) {
     app.wins = [{ id: newId(), text: nl ? 'Op tijd opgestaan' : 'Got up on time', at: Math.max(dayStartOf(now), now - 6 * 3_600_000) }, ...app.wins];
   }
+  if (!app.home) app.home = { label: nl ? 'Thuis, Gent' : 'Home, Ghent', lat: 51.0543, lon: 3.7174 };
+  if (!app.trips.length) {
+    const arrive = Math.ceil((now + 40 * 60_000) / (5 * 60_000)) * 5 * 60_000;
+    app.trips = [{ id: newId(), title: nl ? 'Kapper' : 'Hairdresser', to: { label: 'Sint-Pietersplein, Gent', lat: 51.0425, lon: 3.7267 }, arrive, drive: 8, buffer: 10 }];
+  }
   save();
 }
 
@@ -489,6 +502,8 @@ export function resetAll() {
   app.calEvents = f.calEvents;
   app.calFetched = undefined;
   app.calError = undefined;
+  app.home = f.home;
+  app.trips = f.trips;
   app.settings = keep;
   save();
 }
@@ -1049,5 +1064,22 @@ export function setCalEvents(events: CalEvent[], error?: string, now = Date.now(
   app.calEvents = events;
   app.calFetched = now;
   app.calError = error;
+  save();
+}
+
+// ---- Vertrekseintje ----
+
+export function setHome(place: TripPlace | null) {
+  app.home = place;
+  save();
+}
+
+export function addTrip(trip: Omit<Trip, 'id'>) {
+  app.trips = pruneTrips([...app.trips, { ...trip, id: newId() }], Date.now()).sort((a, b) => a.arrive - b.arrive);
+  save();
+}
+
+export function removeTrip(id: string) {
+  app.trips = app.trips.filter((x) => x.id !== id);
   save();
 }

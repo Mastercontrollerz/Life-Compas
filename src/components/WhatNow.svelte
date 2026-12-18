@@ -14,6 +14,7 @@
   import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
   import { taskCandidates } from '../lib/tasks';
+  import { nextTrip, wazeLink } from '../lib/trip';
 
   let {
     chosen = $bindable(null),
@@ -37,6 +38,12 @@
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
   // Je eigen agenda wint altijd: tijdens een afspraak stelt Kompas niets voor.
   let calBusy = $derived(workAnyway ? null : busyNow(app.calEvents, now));
+  // Vertrekseintje: een half uur op voorhand.
+  let trip = $derived.by(() => {
+    const n = nextTrip(app.trips, now);
+    return n && n.minutes <= 30 ? n : null;
+  });
+  const hm = (ts: number) => new Date(ts).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' });
 
   /** Extra kandidaten: medicatie op tijd, stapjes van taken en een slaaptip. */
   function extras(): Candidate[] {
@@ -72,7 +79,9 @@
     const w = waitMinutes(app.wait, ts);
     const next = minutesToNext(app.calEvents, ts);
     const c = next ? Math.max(1, next.minutes - 5) : null;
-    const all = [w, c].filter((x): x is number => x !== null);
+    const tr = nextTrip(app.trips, ts);
+    const l = tr ? Math.max(1, tr.minutes) : null;
+    const all = [w, c, l].filter((x): x is number => x !== null);
     return all.length ? Math.min(...all) : undefined;
   }
 
@@ -94,6 +103,7 @@
     void app.senses;
     void app.wait;
     void app.calEvents;
+    void app.trips;
     void workAnyway;
     untrack(() => {
       skip = [];
@@ -203,6 +213,15 @@
       <button class="pill" onclick={stopWait}>{t('wait.stop')}</button>
     </div>
   {/if}
+  {#if trip}
+    <div class="calm leave" role="status">
+      <p><b>{trip.minutes > 0 ? t('trip.card.in', { n: trip.minutes }) : t('trip.card.now')}</b> {t('trip.card.text', { title: trip.trip.title, time: hm(trip.trip.arrive) })}</p>
+      <div class="row">
+        <a class="pill" href={wazeLink(trip.trip.to)} target="_blank" rel="noopener">{t('trip.waze')}</a>
+        <a class="pill" href="#vertrek">{t('trip.checklist')}</a>
+      </div>
+    </div>
+  {/if}
   {#if full && !workAnyway}
     <div class="calm">
       <p><b>{t('senses.full.title')}.</b> {t('senses.full.text')}</p>
@@ -306,6 +325,21 @@
     padding: 10px 10px 10px 14px;
     border-radius: 18px;
     background: var(--chip);
+  }
+  .calm.leave {
+    flex-direction: column;
+    align-items: stretch;
+    background: color-mix(in srgb, var(--werk) 18%, var(--chip));
+  }
+  .calm.leave .row {
+    margin-top: 0;
+  }
+  .calm.leave .pill {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    color: var(--ink);
   }
   .calm p {
     flex: 1;

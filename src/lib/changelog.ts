@@ -11,6 +11,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Vertrekseintje: vul in waar je heen moet en wanneer. Kompas rekent de rijtijd uit (met marge) en zegt wanneer je moet vertrekken.', en: 'Time to leave: enter where you need to be and when. Kompas works out the driving time (with a margin) and tells you when to go.' },
+      { nl: 'Een half uur voor vertrek staat het seintje bij Wat nu?, met een knop naar Waze en je vertrekchecklist.', en: 'Half an hour before leaving, the reminder shows under What now?, with a button to Waze and your leaving checklist.' },
+      { nl: 'Afspraken met een adres in je agenda kan je met één tik inplannen.', en: 'Appointments with an address in your calendar can be planned with one tap.' }
+    ]
+  },
+  {
     version: '0.12.0',
     date: '2026-12-18',
     items: [

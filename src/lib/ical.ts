@@ -6,6 +6,8 @@ export interface CalEvent {
   end: number;
   title: string;
   allDay: boolean;
+  /** Plaats van de afspraak (LOCATION), als die er is. */
+  location?: string;
 }
 
 /** Regels die over meerdere lijnen doorlopen (beginnen met spatie) weer samenvoegen. */
@@ -33,6 +35,7 @@ interface Raw {
   rrule?: Record<string, string>;
   exdates: number[];
   status?: string;
+  location?: string;
 }
 
 /** ISO-duur zoals PT1H30M of P1D naar milliseconden. */
@@ -98,7 +101,7 @@ export function parseIcs(text: string, from: number, to: number): CalEvent[] {
         const len = cur.end ? cur.end.t - cur.start.t : cur.duration || (cur.start.allDay ? 86_400_000 : 60 * 60_000);
         for (const s of expand(cur, from, to)) {
           const e = s + Math.max(len, 0);
-          if (e > from && s < to) events.push({ start: s, end: e, title: cur.title, allDay: cur.start.allDay });
+          if (e > from && s < to) events.push({ start: s, end: e, title: cur.title, allDay: cur.start.allDay, ...(cur.location ? { location: cur.location } : {}) });
         }
       }
       cur = null;
@@ -111,6 +114,7 @@ export function parseIcs(text: string, from: number, to: number): CalEvent[] {
       else if (name === 'DTEND') cur.end = parseTime(value) ?? undefined;
       else if (name === 'DURATION') cur.duration = parseDuration(value);
       else if (name === 'SUMMARY') cur.title = unescape(value);
+      else if (name === 'LOCATION') cur.location = unescape(value) || undefined;
       else if (name === 'STATUS') cur.status = value.trim().toUpperCase();
       else if (name === 'RRULE') cur.rrule = Object.fromEntries(value.split(';').map((p) => p.split('=') as [string, string]));
       else if (name === 'EXDATE') for (const v of value.split(',')) { const p = parseTime(v); if (p) cur.exdates.push(p.t); }

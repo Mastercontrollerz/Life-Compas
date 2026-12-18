@@ -40,14 +40,14 @@ Je kunt altijd *Iets anders* of *Later* kiezen. Kompas duwt nooit te hard.
 | Je dag | Agenda, Ochtendstart, Routines, Wachtkamer (met afspraak voorbereiden), Gewoontezaadje, Lievelingsplekjes |
 | Samen | Partner, Mensen (verjaardagen, contactseintje), Doe het samen, Relatie-check-in, Samen focussen, Seintje van een vriend |
 | Lichaam | Slaap, Eten, Medicatie, Bewegen |
-| Thuis | Vertrekchecklist, Huishouden, Geld, Waar ligt het? |
+| Thuis | Vertrekken (vertrekseintje met rijtijd en Waze-knop, checklist), Huishouden, Geld, Waar ligt het? |
 | Hoofd | Taken, Gedachten-wachtrij, Gelukt (en beloningen), Oppeppers, Dagboek, Zondagse terugblik, Hyperfocus-wacht, Pauze |
 
 Veel modules voeden **Wat nu?**: medicatie op tijd, een vergeten maaltijd, een
 klusje dat aan de beurt is, een verjaardag, een samen-moment. Bij een zware dag
 of te veel prikkels stelt Kompas alleen rustige dingen voor.
 
-### Agenda en partner
+### Agenda, partner en vertrekken
 
 - **Agenda**: plak de geheime iCal-link van Google, Apple (iCloud) of Outlook.
   Kompas leest alleen mee. Tijdens een afspraak stelt het niets voor, en vlak
@@ -55,6 +55,11 @@ of te veel prikkels stelt Kompas alleen rustige dingen voor.
 - **Partner**: koppel met een code, ook tussen twee aparte installaties.
   Stel samen-momenten voor, keur ze goed en deel een samen-lijst. Afgesproken
   momenten kan je als agenda toevoegen in Google of Apple.
+
+- **Vertrekseintje**: Kompas zoekt het adres op en rekent de rijtijd uit via
+  OpenStreetMap (Nominatim en OSRM, gratis en zonder sleutel), met een marge
+  voor file en parkeren. Een half uur voor vertrek staat er een seintje, met
+  een knop die Waze opent. Waze zelf geeft geen rijtijden door.
 
 Agenda en partner hebben de Kompas-server nodig (de Docker-installatie hieronder).
 Je persoonlijke gegevens blijven op je toestel; de server bewaart alleen de
