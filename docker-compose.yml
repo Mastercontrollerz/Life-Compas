@@ -4,5 +4,11 @@ services:
     image: kompas:latest
     container_name: kompas
     ports:
-      - "8080:80"
+      - "8080:8080"
+    volumes:
+      # Hier bewaart de server de koppeling met je partner. Je eigen gegevens blijven op je toestel.
+      - kompas-data:/data
     restart: unless-stopped
+
+volumes:
+  kompas-data:

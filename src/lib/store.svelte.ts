@@ -5,6 +5,8 @@ import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
 import { BACKUP_MARK, makeBackup, readBackup, type Person, type Routine } from './modules/more';
+import type { CalEvent } from './ical';
+import type { PairView, PartnerLink } from './sync';
 import { DEFAULT_CHORES, monthKey, type Bill, type Chore, type FoodDay, type Meal, type Move, type Spot } from './modules/home';
 import { toggleHabitDay, type Habit, type Nudge, type Place, type TogetherItem, type Wait } from './modules/extra';
 import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
@@ -115,6 +117,16 @@ interface Saved {
   lastSeen?: number;
   /** Zachte herstart al getoond voor deze dag. */
   welcomed?: string;
+  /** Koppeling met je partner (op een Kompas-server). */
+  partner: PartnerLink | null;
+  /** Laatst bekende gedeelde gegevens, ook voor als je offline bent. */
+  pairCache: PairView | null;
+  /** Agenda-links (alleen lezen). */
+  cals: { id: string; name: string; url: string }[];
+  /** Afspraken van de komende 2 weken uit je agenda's. */
+  calEvents: CalEvent[];
+  calFetched?: number;
+  calError?: string;
   settings: {
     theme: Theme;
     lang: Lang;
@@ -168,6 +180,10 @@ function fresh(): Saved {
     routines: [],
     rewards: [],
     relation: {},
+    partner: null,
+    pairCache: null,
+    cals: [],
+    calEvents: [],
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -221,6 +237,12 @@ function load(): Saved {
       relation: s.relation ?? {},
       lastSeen: typeof s.lastSeen === 'number' ? s.lastSeen : undefined,
       welcomed: s.welcomed,
+      partner: s.partner ?? null,
+      pairCache: s.pairCache ?? null,
+      cals: Array.isArray(s.cals) ? s.cals : [],
+      calEvents: Array.isArray(s.calEvents) ? s.calEvents : [],
+      calFetched: s.calFetched,
+      calError: s.calError,
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -461,6 +483,12 @@ export function resetAll() {
   app.routines = f.routines;
   app.rewards = f.rewards;
   app.relation = f.relation;
+  app.partner = f.partner;
+  app.pairCache = f.pairCache;
+  app.cals = f.cals;
+  app.calEvents = f.calEvents;
+  app.calFetched = undefined;
+  app.calError = undefined;
   app.settings = keep;
   save();
 }
@@ -989,3 +1017,37 @@ export function importBackup(text: string): boolean {
   return true;
 }
 export { BACKUP_MARK };
+
+// ---- Partner en agenda ----
+
+export function setPartner(link: PartnerLink | null, view: PairView | null = null) {
+  app.partner = link;
+  app.pairCache = view;
+  save();
+}
+
+export function setPairView(view: PairView) {
+  app.pairCache = view;
+  save();
+}
+
+export function addCal(name: string, url: string) {
+  if (!url.trim()) return;
+  app.cals = [...app.cals, { id: newId(), name: name.trim() || 'Agenda', url: url.trim() }];
+  app.calFetched = undefined;
+  save();
+}
+
+export function removeCal(id: string) {
+  app.cals = app.cals.filter((c) => c.id !== id);
+  if (!app.cals.length) app.calEvents = [];
+  app.calFetched = undefined;
+  save();
+}
+
+export function setCalEvents(events: CalEvent[], error?: string, now = Date.now()) {
+  app.calEvents = events;
+  app.calFetched = now;
+  app.calError = error;
+  save();
+}

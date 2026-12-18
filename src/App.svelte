@@ -36,6 +36,9 @@
   import People from './screens/modules/People.svelte';
   import Routines from './screens/modules/Routines.svelte';
   import Relation from './screens/modules/Relation.svelte';
+  import Agenda from './screens/modules/Agenda.svelte';
+  import Partner from './screens/modules/Partner.svelte';
+  import { refreshCalendars, refreshPartner } from './lib/calendar.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -70,9 +73,14 @@
     };
     addEventListener('hashchange', onHash);
     tickRepeats();
+    refreshCalendars();
+    refreshPartner();
+    let ticks = 0;
     const id = setInterval(() => {
       now = Date.now();
       tickRepeats(now);
+      refreshCalendars();
+      if (++ticks % 4 === 0) refreshPartner();
     }, 15_000);
     return () => {
       removeEventListener('hashchange', onHash);
@@ -151,6 +159,10 @@
     <Routines {now} />
   {:else if page === 'relatie'}
     <Relation {now} />
+  {:else if page === 'agenda'}
+    <Agenda />
+  {:else if page === 'partner'}
+    <Partner />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}

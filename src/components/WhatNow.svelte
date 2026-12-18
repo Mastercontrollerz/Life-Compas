@@ -6,6 +6,7 @@
   import { shortOnSleep } from '../lib/modules/sleep';
   import { boostList, choreList, markChore, markContacted, setPause, toggleMeal, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
   import { peopleCandidates } from '../lib/modules/more';
+  import { busyNow, minutesToNext } from '../lib/ical';
   import { billCandidate, choreCandidate, foodCandidate, paused, type Meal } from '../lib/modules/home';
   import { habitCandidate, placeCandidate, togetherCandidate, waitMinutes } from '../lib/modules/extra';
   import { locale } from '../lib/i18n';
@@ -34,6 +35,8 @@
   let isPaused = $derived(paused(app.pause, now));
   let rough = $derived(!!app.rough[key] || full);
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
+  // Je eigen agenda wint altijd: tijdens een afspraak stelt Kompas niets voor.
+  let calBusy = $derived(workAnyway ? null : busyNow(app.calEvents, now));
 
   /** Extra kandidaten: medicatie op tijd, stapjes van taken en een slaaptip. */
   function extras(): Candidate[] {
@@ -64,11 +67,20 @@
     return list;
   }
 
+  /** Hoeveel minuten er zijn tot de wachtkamer-afspraak of de volgende afspraak in je agenda (5 min marge). */
+  function limitNow(ts: number): number | undefined {
+    const w = waitMinutes(app.wait, ts);
+    const next = minutesToNext(app.calEvents, ts);
+    const c = next ? Math.max(1, next.minutes - 5) : null;
+    const all = [w, c].filter((x): x is number => x !== null);
+    return all.length ? Math.min(...all) : undefined;
+  }
+
   function refresh() {
     const day = untrack(() => ({
       energy: app.energy[dayKey(Date.now())],
       rough: !!app.rough[dayKey(Date.now())] || overloaded(app.senses, Date.now()) || workAnyway,
-      limit: waitMinutes(app.wait, Date.now()) ?? undefined
+      limit: limitNow(Date.now())
     }));
     current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, untrack(extras));
     active = current?.suggestion.dir ?? null;
@@ -81,6 +93,7 @@
     void app.rough[key];
     void app.senses;
     void app.wait;
+    void app.calEvents;
     void workAnyway;
     untrack(() => {
       skip = [];
@@ -201,7 +214,11 @@
       <button class="pill" onclick={() => setRough(key, false)}>{t('rough.off')}</button>
     </div>
   {/if}
-  {#if working}
+  {#if calBusy}
+    <p class="head" style="color: var(--muted)">{t('cal.now')}</p>
+    <p class="title">{t('cal.now.text', { title: calBusy.title || t('cal.busy'), end: new Date(calBusy.end).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' }) })}</p>
+    <div class="row"><button class="pill" onclick={() => (workAnyway = true)}>{t('work.anyway')}</button></div>
+  {:else if working}
     <p class="head" style="color: var(--muted)">{t('work.busy')}</p>
     <p class="title">{t('work.text', { end: endTime })}</p>
     <div class="row"><button class="pill" onclick={() => (workAnyway = true)}>{t('work.anyway')}</button></div>

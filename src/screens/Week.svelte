@@ -14,6 +14,15 @@
   let ws = $derived(addDays(weekStart(now), offset * 7));
   let lv = $derived(levels(app.engine, ws));
   let days = $derived(weekDays(app.engine, ws));
+  /** Afspraken uit je agenda en goedgekeurde samen-momenten op die dag. */
+  const calFor = (start: number) => {
+    const end = addDays(start, 1);
+    const cal = app.calEvents.filter((e) => e.start < end && e.end > start).map((e) => ({ ...e, samen: false }));
+    const samen = (app.pairCache?.proposals ?? [])
+      .filter((p) => p.status === 'ja' && p.start >= start && p.start < end)
+      .map((p) => ({ start: p.start, end: p.end, title: p.what, allDay: false, samen: true }));
+    return [...cal, ...samen].sort((a, b) => a.start - b.start);
+  };
   let today = $derived(dayStart(now));
 
   const fmt = (ts: number, o: Intl.DateTimeFormatOptions) => new Date(ts).toLocaleDateString(locale(app.settings.lang), o);
@@ -79,28 +88,37 @@
     {#each days as d (d.start)}
       {@const past = d.start < today}
       {@const isToday = d.start === today}
+      {@const cal = calFor(d.start)}
       <div class="day" class:past>
         <div class="date">
           <div class="wd">{fmt(d.start, { weekday: 'short' })}</div>
           <div class="num" class:today={isToday} aria-current={isToday ? 'date' : undefined}>{new Date(d.start).getDate()}</div>
         </div>
         <div class="items">
+          {#each cal as e, i (`c${i}`)}
+            <div class="item" style="--c: var(--muted)">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="txt"><b>{e.allDay ? '' : time(e.start)}</b> {e.title || t('cal.busy')}</span>
+              <span class="tag">{e.samen ? t('week.samen.tag') : t('week.cal.tag')}</span>
+            </div>
+          {/each}
           {#each d.items as it, i (i)}
             <div class="item" style="--c: var(--{it.dir})">
               <span class="dot" aria-hidden="true"></span>
               <span class="txt"><b>{time(it.at)}</b> {it.title ?? (it.sid ? t(`sug.${it.sid}.title`) : dirName(it.dir))}</span>
               <span class="tag">{t('week.done')}</span>
             </div>
-          {:else}
+          {/each}
+          {#if !cal.length && !d.items.length}
             <div class="item empty">
               <span class="dot" aria-hidden="true"></span>
               <span class="txt">{past || isToday ? t('week.nothing') : t('week.free')}</span>
             </div>
-          {/each}
+          {/if}
         </div>
       </div>
     {/each}
-    <p class="muted small">{t('week.agenda.soon')}</p>
+    {#if !app.cals.length}<p class="muted small"><a href="#agenda">{t('week.agenda.link')}</a></p>{/if}
   </section>
 {:else if part === 'balans'}
   <section class="card" aria-label={t('week.balans')}>

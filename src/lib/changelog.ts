@@ -11,6 +11,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Agenda: koppel je Google- of Apple-agenda met een geheime link. Tijdens een afspraak stelt Kompas niets voor, en vlak ervoor alleen dingen die op tijd klaar zijn.', en: 'Calendar: link your Google or Apple calendar with a secret link. During an appointment Kompas suggests nothing, and right before only things that are done in time.' },
+      { nl: 'Je afspraken staan ook in het weekoverzicht.', en: 'Your appointments also show in the week view.' },
+      { nl: 'Partner: koppel Kompas met je partner, ook als die een eigen installatie heeft. Stel samen-momenten voor, keur ze goed en deel een samen-lijst.', en: 'Partner: link Kompas with your partner, even on a separate install. Propose moments together, approve them and share a together list.' },
+      { nl: 'Afgesproken samen-momenten kan je als agenda toevoegen in Google of Apple.', en: 'Agreed moments together can be added as a calendar in Google or Apple.' },
+      { nl: 'De Docker-installatie heeft nu een eigen kleine server (nog steeds één commando).', en: 'The Docker install now has its own small server (still one command).' }
+    ]
+  },
+  {
     version: '0.11.0',
     date: '2026-12-18',
     items: [
