@@ -1,7 +1,8 @@
 <script lang="ts">
   import Sheet from './Sheet.svelte';
   import type { Energy } from '../lib/engine';
-  import { app, setEnergy, setRough, t, today } from '../lib/store.svelte';
+  import { app, setEnergy, setRough, setSenses, t, today } from '../lib/store.svelte';
+  import { SENSES_MS } from '../lib/modules/small';
 
   let open = $state(false);
   const levels: Energy[] = ['laag', 'midden', 'hoog'];
@@ -9,6 +10,7 @@
   let energy = $derived(app.energy[key] ?? 'midden');
   let rough = $derived(!!app.rough[key]);
   // Aantal streepjes in het batterij-icoon.
+  let senses = $derived(app.senses && Date.now() - app.senses.at < SENSES_MS ? app.senses.level : 0);
   let bars = $derived(rough ? 0 : energy === 'laag' ? 1 : energy === 'midden' ? 2 : 3);
 </script>
 
@@ -28,6 +30,13 @@
   {#if energy === 'laag' && !rough}<p class="hint">{t('energy.hint.laag')}</p>{/if}
   <button class="rough" aria-pressed={rough} onclick={() => setRough(key, !rough)}>{t('rough.on')}</button>
   <p class="hint">{t('rough.text')}</p>
+  <h3 id="senses-h">{t('senses.title')}</h3>
+  <div class="seg five" role="radiogroup" aria-labelledby="senses-h">
+    {#each [1, 2, 3, 4, 5] as l (l)}
+      <button role="radio" aria-checked={senses === l} onclick={() => setSenses(l)}>{t(`senses.${l}`)}</button>
+    {/each}
+  </div>
+  <p class="hint">{senses === 5 ? t('senses.full.hint') : t('senses.hint')}</p>
 </Sheet>
 
 <style>
@@ -65,6 +74,15 @@
   .rough {
     width: 100%;
     margin-top: 18px;
+  }
+  h3 {
+    margin: 22px 0 0;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .five button {
+    font-size: 13px;
+    padding: 0 2px;
   }
   .hint {
     margin: 8px 0 0;

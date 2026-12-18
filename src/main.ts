@@ -6,13 +6,23 @@ import './app.css';
 import './app-modules.css';
 import App from './App.svelte';
 import { checkGitHub, onUpdateReady } from './lib/updates.svelte';
-import { app, fillDemo } from './lib/store.svelte';
+import { app, fillDemo, session, touchSeen } from './lib/store.svelte';
+import { daysAway } from './lib/modules/more';
 
 // Demoversie: bij het eerste bezoek meteen voorbeelddata tonen.
 if (import.meta.env.VITE_DEMO === '1' && !localStorage.getItem('kompas.v1')) {
   app.profile.onboarded = true;
   fillDemo();
 }
+
+// Zachte herstart: hoe lang was je weg?
+session.away = daysAway(touchSeen(), Date.now());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const away = daysAway(app.lastSeen, Date.now());
+  if (away > session.away) session.away = away;
+  touchSeen();
+});
 
 mount(App, { target: document.getElementById('app')! });
 

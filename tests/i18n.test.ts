@@ -16,3 +16,15 @@ describe('i18n', () => {
     expect(translate('nl', 'now.doneText', { dir: 'Zelfzorg', n: 2 })).toBe('Zelfzorg staat nu op 2 van 5 treden deze week.');
   });
 });
+
+describe('alle gebruikte teksten bestaan', () => {
+  it("elke t('...') in de code heeft een vertaling", () => {
+    const files = import.meta.glob('../src/**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(20);
+    const missing: string[] = [];
+    for (const [f, src] of Object.entries(files)) {
+      for (const m of src.matchAll(/\bt\('([a-z0-9.-]+)'/g)) if (!DICTS.nl[m[1]]) missing.push(`${f}: ${m[1]}`);
+    }
+    expect(missing).toEqual([]);
+  });
+});

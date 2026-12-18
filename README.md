@@ -31,10 +31,43 @@ Je kunt altijd *Iets anders* of *Later* kiezen. Kompas duwt nooit te hard.
 - Rustknop met een ademhalingsbol
 - Nederlands (standaard) en Engels
 - Werkt offline als app op je telefoon (PWA)
-- Al je gegevens blijven op je eigen toestel
+- Al je gegevens blijven op je eigen toestel, met **back-up** om te bewaren of te verhuizen
 
-Nog niet: modules, agenda, koppelen met je partner. Die komen in volgende
-stappen.
+### Modules
+
+| Groep | Modules |
+| --- | --- |
+| Je dag | Agenda, Ochtendstart, Routines, Wachtkamer (met afspraak voorbereiden), Gewoontezaadje, Lievelingsplekjes |
+| Samen | Partner, Mensen (verjaardagen, contactseintje), Doe het samen, Relatie-check-in, Samen focussen, Seintje van een vriend |
+| Lichaam | Slaap, Eten, Medicatie, Bewegen |
+| Thuis | Vertrekken (vertrekseintje met rijtijd en Waze-knop, checklist), Huishouden, Geld, Waar ligt het? |
+| Hoofd | Taken, Gedachten-wachtrij, Gelukt (en beloningen), Oppeppers, Dagboek, Zondagse terugblik, Hyperfocus-wacht, Pauze |
+
+Zet bij Modules → **Aanpassen** uit wat je niet gebruikt: je eigen menu. Bij
+Jij vind je de **rustige weergave** en **meldingen** (zolang Kompas open staat
+of op de achtergrond draait).
+
+Veel modules voeden **Wat nu?**: medicatie op tijd, een vergeten maaltijd, een
+klusje dat aan de beurt is, een verjaardag, een samen-moment. Bij een zware dag
+of te veel prikkels stelt Kompas alleen rustige dingen voor.
+
+### Agenda, partner en vertrekken
+
+- **Agenda**: plak de geheime iCal-link van Google, Apple (iCloud) of Outlook.
+  Kompas leest alleen mee. Tijdens een afspraak stelt het niets voor, en vlak
+  ervoor alleen dingen die op tijd klaar zijn. Je eigen agenda wint altijd.
+- **Partner**: koppel met een code, ook tussen twee aparte installaties.
+  Stel samen-momenten voor, keur ze goed en deel een samen-lijst. Afgesproken
+  momenten kan je als agenda toevoegen in Google of Apple.
+
+- **Vertrekseintje**: Kompas zoekt het adres op en rekent de rijtijd uit via
+  OpenStreetMap (Nominatim en OSRM, gratis en zonder sleutel), met een marge
+  voor file en parkeren. Een half uur voor vertrek staat er een seintje, met
+  een knop die Waze opent. Waze zelf geeft geen rijtijden door.
+
+Agenda en partner hebben de Kompas-server nodig (de Docker-installatie hieronder).
+Je persoonlijke gegevens blijven op je toestel; de server bewaart alleen de
+koppeling (namen, voorstellen, samen-lijst) in een eigen map.
 
 ## Zelf installeren (Docker)
 
@@ -46,7 +79,8 @@ cd Life-Compas
 docker compose up -d
 ```
 
-Open daarna `http://<jouw-server>:8080`. Op je telefoon kies je
+Open daarna `http://<jouw-server>:8080`. De koppeling met je partner wordt
+bewaard in het Docker-volume `kompas-data`. Op je telefoon kies je
 *Zet op beginscherm* om Kompas als app te gebruiken. Voor installeren als app
 moet de site via **https** bereikbaar zijn (bijvoorbeeld achter een reverse proxy
 zoals Caddy of Nginx Proxy Manager).
@@ -71,6 +105,14 @@ In de app zie je onder **Jij → Updates** welke versie je gebruikt, of er een
 nieuwe is, en wat er nieuw is. Met het vinkje *Automatisch bijwerken* kies je of
 je toestel een nieuwe versie meteen neemt, of dat je zelf op *Nu bijwerken* tikt.
 
+### Instellingen
+
+| Variabele | Standaard | Wat |
+| --- | --- | --- |
+| `PORT` | `8080` | poort van de server in de container |
+| `DATA_DIR` | `/data` | map voor de koppelingen |
+| `ICAL_EXTRA_HOSTS` | leeg | extra agenda-diensten, bijv. je eigen Nextcloud: `cloud.voorbeeld.be` |
+
 ## Versies
 
 Wat er per versie voor jou verandert, staat in de app onder **Jij → Wat is er
@@ -82,7 +124,8 @@ en [releases](https://github.com/Mastercontrollerz/Life-Compas/releases).
 
 ```sh
 npm install
-npm run dev     # lokaal starten
+PORT=8799 node server/server.mjs &   # Kompas-server voor agenda en partner
+npm run dev     # lokaal starten (stuurt /api door naar poort 8799)
 npm test        # tests van de regels
 npm run check   # typecontrole
 npm run build   # productieversie in dist/

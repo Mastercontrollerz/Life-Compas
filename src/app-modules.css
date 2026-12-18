@@ -16,3 +16,13 @@
 .mod .pills [aria-checked='true'] { background: var(--ink); color: var(--bg); font-weight: 800; }
 .mod .save { margin-top: 14px; background: var(--zelfzorg); color: var(--on-accent); }
 .mod .back { display: inline-flex; align-items: center; gap: 4px; height: 44px; margin: -10px 0 4px -6px; font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.mod .add { display: flex; gap: 8px; }
+.mod .add .in { margin-top: 0; flex: 1; min-width: 0; }
+.mod .add button { flex: none; height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--zelfzorg); color: var(--on-accent); font-weight: 800; font-size: 15px; }
+.mod .list { list-style: none; margin: 0; padding: 0; }
+.mod .list li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); }
+.mod .list li:first-child { border-top: 0; }
+.mod .list .tx { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+.mod .list .tx small { display: block; font-size: 13px; color: var(--muted); }
+.mod .list .pill { flex: none; height: 36px; font-size: 13px; }
+.mod .note-ok { margin: 10px 0 0; font-size: 14px; font-weight: 700; color: var(--zelfzorg); }
