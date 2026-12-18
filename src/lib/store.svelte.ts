@@ -4,6 +4,7 @@ import { SUGGESTIONS } from './suggestions';
 import { upsert, type SleepEntry } from './modules/sleep';
 import { toggleDose, type Med, type MedLog } from './modules/meds';
 import type { Entry } from './modules/journal';
+import { toggleHabitDay, type Habit, type Nudge, type Place, type TogetherItem, type Wait } from './modules/extra';
 import { DEFAULT_BOOSTS, DEFAULT_LEAVE, LEAVE_RESET_MS, type Note, type Senses } from './modules/small';
 import { addStep, completeStep, createTask, newId, refreshRepeats, remember, splitStep, toggleToday, type OwnRecipes, type Task } from './tasks';
 import { translate, type Lang } from './i18n';
@@ -71,6 +72,18 @@ interface Saved {
   senses: Senses | null;
   /** Zondagse terugblik per week (sleutel = maandag, YYYY-MM-DD). */
   reviews: Record<string, Review>;
+  /** Wachtkamer-modus: tot een afspraak alleen kleine dingen. */
+  wait: Wait | null;
+  /** Doe-het-samen-lijst. */
+  together: TogetherItem[];
+  /** Lievelingsplekjes om tot rust te komen. */
+  places: Place[];
+  /** Gewoontezaadje: één tegelijk. */
+  habit: Habit | null;
+  /** Seintjes die je aan iemand vroeg. */
+  nudges: Nudge[];
+  /** Dag (YYYY-MM-DD) waarop de ochtendstart al gezien is. */
+  morningSeen: string;
   settings: {
     theme: Theme;
     lang: Lang;
@@ -107,6 +120,12 @@ function fresh(): Saved {
     leave: { items: null, checked: {} },
     senses: null,
     reviews: {},
+    wait: null,
+    together: [],
+    places: [],
+    habit: null,
+    nudges: [],
+    morningSeen: '',
     settings: { theme: 'auto', lang, autoUpdate: true, seenVersion: __APP_VERSION__ }
   };
 }
@@ -141,6 +160,12 @@ function load(): Saved {
       leave: { items: Array.isArray(s.leave?.items) ? s.leave!.items : null, checked: s.leave?.checked ?? {} },
       senses: s.senses ?? null,
       reviews: s.reviews ?? {},
+      wait: s.wait ?? null,
+      together: Array.isArray(s.together) ? s.together : [],
+      places: Array.isArray(s.places) ? s.places : [],
+      habit: s.habit ?? null,
+      nudges: Array.isArray(s.nudges) ? s.nudges : [],
+      morningSeen: s.morningSeen ?? '',
       settings: { ...base.settings, ...(s.settings ? { seenVersion: '0.0.0' } : {}), ...(s.settings ?? {}) }
     };
   } catch {
@@ -265,6 +290,24 @@ export function fillDemo(now = Date.now()) {
         : { good: 'Went for a walk three times.', hard: 'Little time for friends.', thanks: 'A lovely evening together.', change: 'Call a friend on Wednesday.', at: addDays(weekStart(now), -1) + 18 * 3_600_000 }
     };
   }
+  if (!app.together.length) {
+    app.together = (nl
+      ? [['Samen koken', 45], ['Wandeling in het bos', 60], ['Spelletjesavond', 90]]
+      : [['Cook together', 45], ['Walk in the woods', 60], ['Board game night', 90]]
+    ).map(([text, minutes], i) => ({ id: newId(), text: text as string, minutes: minutes as number, ...(i === 2 ? { lastDone: now - 5 * 86_400_000 } : {}) }));
+  }
+  if (!app.places.length) {
+    app.places = nl
+      ? [{ id: newId(), name: 'Bankje aan de vijver', note: '10 minuten wandelen' }, { id: newId(), name: 'Zetel bij het raam', note: 'Met een dekentje' }]
+      : [{ id: newId(), name: 'Bench by the pond', note: '10 minute walk' }, { id: newId(), name: 'Chair by the window', note: 'With a blanket' }];
+  }
+  if (!app.habit) {
+    const days = [1, 2, 4, 5, 6, 8, 9].map((d) => dayKey(addDays(dayStartOf(now), -d)));
+    app.habit = { title: nl ? 'Een glas water bij het opstaan' : 'A glass of water when you get up', when: 'ochtend', started: addDays(dayStartOf(now), -10), days };
+  }
+  if (!app.nudges.length) {
+    app.nudges = [{ id: newId(), who: 'Sam', what: nl ? 'Belastingformulier invullen' : 'Fill in the tax form', when: '10:00', at: now - 3_600_000 }];
+  }
   if (!app.thoughts.length) {
     app.thoughts = (nl ? ['Cadeau voor mama opzoeken', 'Fietsband oppompen'] : ['Look up a present for mum', 'Pump up the bike tyre']).map((text, i) => ({ id: newId(), text, at: now - (i + 1) * 3_600_000 }));
   }
@@ -300,6 +343,12 @@ export function resetAll() {
   app.leave = f.leave;
   app.senses = f.senses;
   app.reviews = f.reviews;
+  app.wait = f.wait;
+  app.together = f.together;
+  app.places = f.places;
+  app.habit = f.habit;
+  app.nudges = f.nudges;
+  app.morningSeen = f.morningSeen;
   app.settings = keep;
   save();
 }
@@ -515,5 +564,96 @@ export const reviewKey = (now: number) => dayKey(weekStart(now));
 
 export function saveReview(key: string, r: Omit<Review, 'at'>) {
   app.reviews = { ...app.reviews, [key]: { ...r, at: Date.now() } };
+  save();
+}
+
+// ---- Ochtendstart, wachtkamer, samen, plekjes, gewoonte, seintjes ----
+
+export function seeMorning() {
+  app.morningSeen = today();
+  save();
+}
+
+export function startWait(until: number, label?: string) {
+  app.wait = { until, ...(label?.trim() ? { label: label.trim() } : {}) };
+  save();
+}
+
+export function stopWait() {
+  app.wait = null;
+  save();
+}
+
+export function addTogether(text: string, minutes: number) {
+  if (!text.trim()) return;
+  app.together = [...app.together, { id: newId(), text: text.trim(), minutes: Math.max(5, Math.min(240, minutes || 30)) }];
+  save();
+}
+
+export function removeTogether(id: string) {
+  app.together = app.together.filter((x) => x.id !== id);
+  save();
+}
+
+/** Samen gedaan: telt voor het oosten (geliefde) op het kompas. */
+export function doneTogether(id: string, now = Date.now()) {
+  const x = app.together.find((y) => y.id === id);
+  if (!x) return;
+  app.together = app.together.map((y) => (y.id === id ? { ...y, lastDone: now } : y));
+  app.engine = markDone(app.engine, { id: `samen:${id}`, dir: 'geliefde', minutes: x.minutes, title: x.text }, now);
+  save();
+}
+
+export function markTogether(id: string, now = Date.now()) {
+  app.together = app.together.map((y) => (y.id === id ? { ...y, lastDone: now } : y));
+  save();
+}
+
+export function addPlace(name: string, note?: string) {
+  if (!name.trim()) return;
+  app.places = [...app.places, { id: newId(), name: name.trim(), ...(note?.trim() ? { note: note.trim() } : {}) }];
+  save();
+}
+
+export function removePlace(id: string) {
+  app.places = app.places.filter((x) => x.id !== id);
+  save();
+}
+
+export function setHabit(title: string, when: Habit['when']) {
+  if (!title.trim()) return;
+  app.habit = { title: title.trim(), when, started: Date.now(), days: [] };
+  save();
+}
+
+export function clearHabit() {
+  app.habit = null;
+  save();
+}
+
+export function tickHabit(key = today()) {
+  if (!app.habit) return;
+  app.habit = toggleHabitDay(app.habit, key);
+  save();
+}
+
+export function addNudge(who: string, what: string, when: string) {
+  if (!what.trim()) return null;
+  const n: Nudge = { id: newId(), who: who.trim(), what: what.trim(), when, at: Date.now() };
+  app.nudges = [n, ...app.nudges].slice(0, 30);
+  save();
+  return n;
+}
+
+export function doneNudge(id: string) {
+  const n = app.nudges.find((x) => x.id === id);
+  if (!n) return;
+  app.nudges = app.nudges.map((x) => (x.id === id ? { ...x, done: Date.now() } : x));
+  save();
+  addWin(n.what);
+}
+
+export function removeNudge(id: string) {
+  app.nudges = app.nudges.filter((x) => x.id !== id);
   save();
 }

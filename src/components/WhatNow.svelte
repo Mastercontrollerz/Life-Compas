@@ -4,7 +4,9 @@
   import { atWork, dayKey, dayStart, levels, markDone, pick, postpone, type Candidate, type Pick } from '../lib/engine';
   import { medCandidates } from '../lib/modules/meds';
   import { shortOnSleep } from '../lib/modules/sleep';
-  import { boostList, setSenses, takeDose } from '../lib/store.svelte';
+  import { boostList, markTogether, setSenses, stopWait, takeDose, tickHabit } from '../lib/store.svelte';
+  import { habitCandidate, placeCandidate, togetherCandidate, waitMinutes } from '../lib/modules/extra';
+  import { locale } from '../lib/i18n';
   import { boostCandidate, overloaded } from '../lib/modules/small';
   import { setRough } from '../lib/store.svelte';
   import { app, save, t, dirName } from '../lib/store.svelte';
@@ -26,6 +28,7 @@
   let workAnyway = $state(false);
   let key = $derived(dayKey(now));
   let full = $derived(overloaded(app.senses, now));
+  let waitLeft = $derived(waitMinutes(app.wait, now));
   let rough = $derived(!!app.rough[key] || full);
   let working = $derived(atWork(app.profile.work, now) && !workAnyway);
 
@@ -36,6 +39,12 @@
     const list = [...medCandidates(app.meds, app.medLog, k, nowTs), ...taskCandidates(app.tasks, k)];
     const boost = boostCandidate(boostList(), app.energy[k], !!app.rough[k], Math.floor(dayStart(nowTs) / 86_400_000));
     if (boost) list.push(boost);
+    const together = togetherCandidate(app.together, nowTs);
+    if (together) list.push(together);
+    const place = placeCandidate(app.places, !!app.rough[k] || overloaded(app.senses, nowTs), Math.floor(dayStart(nowTs) / 86_400_000));
+    if (place) list.push({ ...place, title: t('places.go', { name: place.title! }) });
+    const habit = habitCandidate(app.habit, nowTs);
+    if (habit) list.push(habit);
     if (shortOnSleep(app.sleep, nowTs)) {
       list.push({ id: 'slaap-tip', dir: 'zelfzorg', minutes: 5, when: ['avond'], title: t('sleep.tip.title'), boost: 0.5 });
     }
@@ -45,7 +54,8 @@
   function refresh() {
     const day = untrack(() => ({
       energy: app.energy[dayKey(Date.now())],
-      rough: !!app.rough[dayKey(Date.now())] || overloaded(app.senses, Date.now()) || workAnyway
+      rough: !!app.rough[dayKey(Date.now())] || overloaded(app.senses, Date.now()) || workAnyway,
+      limit: waitMinutes(app.wait, Date.now()) ?? undefined
     }));
     current = pick(app.engine, Date.now(), { skip, dir: chosen ?? undefined, ...day }, untrack(extras));
     active = current?.suggestion.dir ?? null;
@@ -57,6 +67,7 @@
     void app.energy[key];
     void app.rough[key];
     void app.senses;
+    void app.wait;
     void workAnyway;
     untrack(() => {
       skip = [];
@@ -100,8 +111,11 @@
 
   function ready() {
     if (!current) return;
+    const id = current.suggestion.id;
     app.engine = markDone(app.engine, current.suggestion, Date.now());
     save();
+    if (id === 'gewoonte') tickHabit();
+    if (id.startsWith('samen:')) markTogether(id.slice(6));
     mode = 'done';
   }
 
@@ -126,6 +140,9 @@
     if (c.medTime) return t('med.now.why');
     if (c.id === 'slaap-tip') return t('sleep.tip.why');
     if (c.id.startsWith('oppepper:')) return t('boost.why');
+    if (c.id.startsWith('samen:')) return t('together.why');
+    if (c.id.startsWith('plek:')) return t('places.why');
+    if (c.id === 'gewoonte') return t('habit.why');
     const own = c.taskId ? '' : t(`sug.${c.id}.why`);
     const rule = r.kind === 'full' ? t('why.full', { dir }) : t(`why.${r.kind}`, { dir, n: r.level });
     return `${rule} ${own}`.trim();
@@ -133,6 +150,12 @@
 </script>
 
 <section class="card" aria-label={t('now.title')} aria-live="polite">
+  {#if waitLeft !== null && app.wait}
+    <div class="calm">
+      <p>{t('wait.banner', { what: app.wait.label ?? t('wait.banner.what'), time: new Date(app.wait.until).toLocaleTimeString(locale(app.settings.lang), { hour: 'numeric', minute: '2-digit' }), n: waitLeft })}</p>
+      <button class="pill" onclick={stopWait}>{t('wait.stop')}</button>
+    </div>
+  {/if}
   {#if full && !workAnyway}
     <div class="calm">
       <p><b>{t('senses.full.title')}.</b> {t('senses.full.text')}</p>

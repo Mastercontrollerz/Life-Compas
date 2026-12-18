@@ -11,6 +11,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-18',
+    items: [
+      { nl: 'Ochtendstart: elke ochtend je dag in 3 regels en 1 eerste stapje.', en: 'Morning start: every morning your day in 3 lines and 1 first step.' },
+      { nl: 'Wachtkamer: heb je straks een afspraak, dan stelt Kompas alleen dingen voor die op tijd klaar zijn.', en: 'Waiting room: with an appointment coming up, Kompas only suggests things that are done in time.' },
+      { nl: 'Doe het samen: een lijst om samen met je partner of dierbaarste te doen. Voorstellen met één tik.', en: 'Do it together: a list of things to do with your partner or dearest. Propose with one tap.' },
+      { nl: 'Lievelingsplekjes: op een zware dag stelt Kompas een plek voor waar je tot rust komt.', en: 'Favourite places: on a rough day Kompas suggests a place where you find calm.' },
+      { nl: 'Gewoontezaadje: één kleine gewoonte tegelijk, zonder reeksen.', en: 'Habit seed: one small habit at a time, without streaks.' },
+      { nl: 'Seintje van een vriend: vraag iemand om je op een moment een duwtje te geven.', en: 'Nudge from a friend: ask someone to give you a nudge at a set time.' },
+      { nl: 'Modules zijn nu ingedeeld in Je dag, Samen, Lichaam, Thuis en Hoofd.', en: 'Modules are now grouped into Your day, Together, Body, Home and Mind.' }
+    ]
+  },
+  {
     version: '0.8.0',
     date: '2026-12-17',
     items: [

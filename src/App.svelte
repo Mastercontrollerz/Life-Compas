@@ -19,6 +19,12 @@
   import Leave from './screens/modules/Leave.svelte';
   import Focus from './screens/modules/Focus.svelte';
   import Review from './screens/modules/Review.svelte';
+  import Morning from './screens/modules/Morning.svelte';
+  import Wait from './screens/modules/Wait.svelte';
+  import Together from './screens/modules/Together.svelte';
+  import Places from './screens/modules/Places.svelte';
+  import HabitSeed from './screens/modules/HabitSeed.svelte';
+  import Nudge from './screens/modules/Nudge.svelte';
 
   const fromHash = (): Tab => {
     const h = location.hash.slice(1);
@@ -48,6 +54,7 @@
       checkin = location.hash === '#checkin';
       tasksView = location.hash === '#taken';
       page = location.hash.slice(1);
+      modules = false;
       scrollTo(0, 0);
     };
     addEventListener('hashchange', onHash);
@@ -101,6 +108,18 @@
     <Focus />
   {:else if page === 'terugblik'}
     <Review {now} />
+  {:else if page === 'ochtend'}
+    <Morning {now} />
+  {:else if page === 'wachtkamer'}
+    <Wait {now} />
+  {:else if page === 'samen'}
+    <Together {now} />
+  {:else if page === 'plekjes'}
+    <Places />
+  {:else if page === 'gewoonte'}
+    <HabitSeed {now} />
+  {:else if page === 'seintje'}
+    <Nudge />
   {:else if tasksView}
     <Tasks />
   {:else if checkin}

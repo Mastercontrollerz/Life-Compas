@@ -69,6 +69,16 @@
   </a>
   <div class="gap"></div>
 {/if}
+{#if daypart(now) === 'ochtend' && new Date(now).getHours() >= 5 && app.morningSeen !== dayKey(now)}
+  <a class="evening" href="#ochtend">
+    <span>
+      <b>{t('morning.open')}</b>
+      <small>{t('morning.open.text')}</small>
+    </span>
+    <span class="go">{t('morning.open.go')}</span>
+  </a>
+  <div class="gap"></div>
+{/if}
 {#if new Date(now).getDay() === 0 && new Date(now).getHours() >= 16 && !app.reviews[reviewKey(now)]}
   <a class="evening" href="#terugblik">
     <span>
