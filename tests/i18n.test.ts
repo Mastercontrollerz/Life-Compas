@@ -18,21 +18,11 @@ describe('i18n', () => {
 });
 
 describe('alle gebruikte teksten bestaan', () => {
-  it('elke t(\'...\') in de code heeft een vertaling', async () => {
-    const { readdirSync, readFileSync, statSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const files: string[] = [];
-    const walk = (d: string) => {
-      for (const f of readdirSync(d)) {
-        const p = join(d, f);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(svelte|ts)$/.test(f)) files.push(p);
-      }
-    };
-    walk('src');
+  it("elke t('...') in de code heeft een vertaling", () => {
+    const files = import.meta.glob('../src/**/*.{svelte,ts}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(20);
     const missing: string[] = [];
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8');
+    for (const [f, src] of Object.entries(files)) {
       for (const m of src.matchAll(/\bt\('([a-z0-9.-]+)'/g)) if (!DICTS.nl[m[1]]) missing.push(`${f}: ${m[1]}`);
     }
     expect(missing).toEqual([]);
