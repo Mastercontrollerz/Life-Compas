@@ -28,6 +28,10 @@ export interface Task {
   finishedAt?: number;
   /** Gekozen voor vandaag (YYYY-MM-DD). Hooguit drie taken per dag. */
   today?: string;
+  /** Waarom je dit doet (wordt getoond bij het beginnen). */
+  why?: string;
+  /** Hoe vaak de taak al naar een ander moment is verplaatst. */
+  moved?: number;
 }
 
 /** Hoeveel taken je hooguit voor één dag kiest. */

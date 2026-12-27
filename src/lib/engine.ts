@@ -116,13 +116,14 @@ export interface PickOptions {
   energy?: Energy;
   /** Slechte-dag-modus: alleen heel kleine dingen, zelfzorg eerst. */
   rough?: boolean;
+  /** Wachtkamer: hoogstens zoveel minuten (tot een afspraak). */
+  limit?: number;
 }
 
 /** Langste duur (minuten) die Kompas voorstelt bij deze energie of modus. */
 export function maxMinutes(opts: PickOptions): number {
-  if (opts.rough) return 5;
-  if (opts.energy === 'laag') return 10;
-  return Infinity;
+  const base = opts.rough ? 5 : opts.energy === 'laag' ? 10 : Infinity;
+  return Math.min(base, opts.limit ?? Infinity);
 }
 
 /**

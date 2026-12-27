@@ -6,7 +6,9 @@ services:
     image: ghcr.io/mastercontrollerz/life-compas:latest
     container_name: kompas
     ports:
-      - "8080:80"
+      - "8080:8080"
+    volumes:
+      - kompas-data:/data
     restart: unless-stopped
     labels:
       - com.centurylinklabs.watchtower.enable=true
@@ -18,3 +20,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     command: --label-enable --cleanup --schedule "0 0 4 * * *"
+
+volumes:
+  kompas-data:

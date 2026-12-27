@@ -8,7 +8,8 @@
   import type { DirectionId } from '../lib/directions';
   import { dayKey, daypart, levels } from '../lib/engine';
   import { dateLabel } from '../lib/i18n';
-  import { app, save, t } from '../lib/store.svelte';
+  import { app, modOn, reviewKey, save, session, softRestart, t, welcomeSeen } from '../lib/store.svelte';
+  import { AWAY_DAYS } from '../lib/modules/more';
   import { compareVersions } from '../lib/changelog';
 
   let { now }: { now: number } = $props();
@@ -69,12 +70,61 @@
   </a>
   <div class="gap"></div>
 {/if}
+{#if session.away >= AWAY_DAYS && app.welcomed !== dayKey(now)}
+  <div class="evening welcome">
+    <span>
+      <b>{t('welcome.title')}</b>
+      <small>{t('welcome.text', { n: session.away })}</small>
+      <span class="wbtns">
+        <button class="go" onclick={() => softRestart()}>{t('welcome.fresh')}</button>
+        <button class="go ghost" onclick={() => welcomeSeen()}>{t('welcome.keep')}</button>
+      </span>
+    </span>
+  </div>
+  <div class="gap"></div>
+{/if}
+{#if !app.settings.calm && modOn('ochtend') && daypart(now) === 'ochtend' && new Date(now).getHours() >= 5 && app.morningSeen !== dayKey(now)}
+  <a class="evening" href="#ochtend">
+    <span>
+      <b>{t('morning.open')}</b>
+      <small>{t('morning.open.text')}</small>
+    </span>
+    <span class="go">{t('morning.open.go')}</span>
+  </a>
+  <div class="gap"></div>
+{/if}
+{#if !app.settings.calm && modOn('terugblik') && new Date(now).getDay() === 0 && new Date(now).getHours() >= 16 && !app.reviews[reviewKey(now)]}
+  <a class="evening" href="#terugblik">
+    <span>
+      <b>{t('review.open')}</b>
+      <small>{t('review.open.text')}</small>
+    </span>
+    <span class="go">{t('ci.open.go')}</span>
+  </a>
+  <div class="gap"></div>
+{/if}
 <WhatNow bind:chosen bind:active {now} />
 <div class="gap"></div>
 <Inbox />
 <Rest bind:open={rest} />
 
 <style>
+  .wbtns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ghost {
+    background: var(--chip) !important;
+    color: var(--ink) !important;
+  }
+  .welcome > span {
+    display: block;
+  }
+  .welcome .go {
+    border: 0;
+  }
   header {
     display: flex;
     justify-content: space-between;

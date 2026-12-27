@@ -31,8 +31,11 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] }
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], navigateFallbackDenylist: [/^\/api\//], importScripts: ['notify-sw.js'] }
     })
   ],
-  test: { include: ['tests/**/*.test.ts'] }
+  // Tijdens ontwikkelen: de API van de Kompas-server (node server/server.mjs, poort 8799).
+  server: { proxy: { '/api': 'http://localhost:8799' } },
+  preview: { proxy: { '/api': 'http://localhost:8799' } },
+  test: { include: ['tests/**/*.test.ts', 'server/**/*.test.mjs'] }
 });
